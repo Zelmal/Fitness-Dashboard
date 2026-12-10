@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline' https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js; frame-src 'none'; object-src 'none'"><script>(function(){var MAX_BLOBS=16,blobOrder=[],blobMap=typeof Map==="function"?new Map():null;var EXT_MIMES=[[".csv","text/csv"],[".tsv","text/tab-separated-values"],[".json","application/json"],[".txt","text/plain"],[".md","text/markdown"],[".svg","image/svg+xml"]];var winUrl=window.URL;var sched=typeof window.setTimeout==="function"?window.setTimeout.bind(window):setTimeout;if(blobMap&&winUrl&&typeof winUrl.createObjectURL==="function"){var origCreate=winUrl.createObjectURL;winUrl.createObjectURL=function(obj){var u=origCreate.apply(this,arguments);try{if(typeof u==="string"&&obj instanceof Blob){if(!blobMap.has(u)){blobOrder.push(u);while(blobOrder.length>MAX_BLOBS){var old=blobOrder.shift();if(old)blobMap.delete(old);}}blobMap.set(u,obj);}}catch(e){}return u;};if(typeof winUrl.revokeObjectURL==="function"){var origRevoke=winUrl.revokeObjectURL;winUrl.revokeObjectURL=function(u){if(typeof u==="string"){sched(function(){try{blobMap.delete(u);var idx=blobOrder.indexOf(u);if(idx!==-1)blobOrder.splice(idx,1);}catch(e){}},0);}return origRevoke.apply(this,arguments);};}}function hasUserActivation(){var ua=window.navigator&&window.navigator.userActivation;return Boolean(ua&&ua.isActive);}function inferMime(fileName){var low=String(fileName||"").trim().toLowerCase();for(var i=0;i<EXT_MIMES.length;i++){var e=EXT_MIMES[i][0];if(low.length>e.length&&low.slice(-e.length)===e)return EXT_MIMES[i][1];}return "";}function postDataUrl(dataUrl,fileName){if(typeof dataUrl!=="string"||dataUrl.slice(0,5).toLowerCase()!=="data:")return;window.parent.postMessage({type:"DOWNLOAD",dataUrl:dataUrl,fileName:fileName||""},"*");}function sendBlob(blob,fileName){if(!(blob instanceof Blob)||typeof FileReader!=="function")return;var bt=String(blob.type||"").trim().toLowerCase();if(!bt||bt==="application/octet-stream"){var inf=inferMime(fileName);if(inf){try{blob=new Blob([blob],{type:inf});}catch(e){}}}var reader=new FileReader();reader.onload=function(){if(typeof reader.result==="string")postDataUrl(reader.result,fileName);};try{reader.readAsDataURL(blob);}catch(e){}}function isDownloadAnchor(el){if(!el||el.nodeType!==1||typeof el.hasAttribute!=="function")return false;var tag=String(el.localName||el.tagName||"").toLowerCase();return (tag==="a"||tag==="area")&&el.hasAttribute("download");}function forwardAnchor(el){if(!isDownloadAnchor(el)||!hasUserActivation())return false;var rawHref=(el.getAttribute("href")||"").trim();if(!rawHref)return false;var scheme=rawHref.slice(0,5).toLowerCase();var fileName=el.getAttribute("download")||"";if(scheme==="data:"){postDataUrl(rawHref,fileName);return true;}if(scheme==="blob:"){var tracked=blobMap?blobMap.get(rawHref):null;if(tracked){sendBlob(tracked,fileName);return true;}if(typeof fetch==="function"){fetch(rawHref).then(function(r){return r.blob();}).then(function(b){sendBlob(b,fileName);}).catch(function(){});return true;}}return false;}function wrapClick(proto){if(!proto||typeof proto.click!=="function")return;var origClick=proto.click;proto.click=function(){if(forwardAnchor(this))return;return origClick.apply(this,arguments);};}var htmlProto=window.HTMLElement&&window.HTMLElement.prototype;var anchorProto=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;wrapClick(htmlProto);if(anchorProto&&Object.prototype.hasOwnProperty.call(anchorProto,"click")){wrapClick(anchorProto);}document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var path=typeof e.composedPath==="function"?e.composedPath():null;var link=null;if(path&&path.length){for(var i=0;i<path.length;i++){if(isDownloadAnchor(path[i])){link=path[i];break;}}}else{var n=e.target;while(n){if(isDownloadAnchor(n)){link=n;break;}n=n.parentElement||n.parentNode||null;}}if(link&&forwardAnchor(link)){e.preventDefault();}},true);})();</script><script>(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();document.addEventListener('DOMContentLoaded',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});window.addEventListener('load',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fitness"></head><body class="bg-[var(--background)] text-[var(--foreground)] m-0 p-0 min-h-full">
+<html lang="de"><head><meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline' https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js https://www.gstatic.com/antigravity/libs/tailwindcss/3.4.17/tailwindcss.min.js; frame-src 'none'; object-src 'none'"><script>(function(){var MAX_BLOBS=16,blobOrder=[],blobMap=typeof Map==="function"?new Map():null;var EXT_MIMES=[[".csv","text/csv"],[".tsv","text/tab-separated-values"],[".json","application/json"],[".txt","text/plain"],[".md","text/markdown"],[".svg","image/svg+xml"]];var winUrl=window.URL;var sched=typeof window.setTimeout==="function"?window.setTimeout.bind(window):setTimeout;if(blobMap&&winUrl&&typeof winUrl.createObjectURL==="function"){var origCreate=winUrl.createObjectURL;winUrl.createObjectURL=function(obj){var u=origCreate.apply(this,arguments);try{if(typeof u==="string"&&obj instanceof Blob){if(!blobMap.has(u)){blobOrder.push(u);while(blobOrder.length>MAX_BLOBS){var old=blobOrder.shift();if(old)blobMap.delete(old);}}blobMap.set(u,obj);}}catch(e){}return u;};if(typeof winUrl.revokeObjectURL==="function"){var origRevoke=winUrl.revokeObjectURL;winUrl.revokeObjectURL=function(u){if(typeof u==="string"){sched(function(){try{blobMap.delete(u);var idx=blobOrder.indexOf(u);if(idx!==-1)blobOrder.splice(idx,1);}catch(e){}},0);}return origRevoke.apply(this,arguments);};}}function hasUserActivation(){var ua=window.navigator&&window.navigator.userActivation;return Boolean(ua&&ua.isActive);}function inferMime(fileName){var low=String(fileName||"").trim().toLowerCase();for(var i=0;i<EXT_MIMES.length;i++){var e=EXT_MIMES[i][0];if(low.length>e.length&&low.slice(-e.length)===e)return EXT_MIMES[i][1];}return "";}function postDataUrl(dataUrl,fileName){if(typeof dataUrl!=="string"||dataUrl.slice(0,5).toLowerCase()!=="data:")return;window.parent.postMessage({type:"DOWNLOAD",dataUrl:dataUrl,fileName:fileName||""},"*");}function sendBlob(blob,fileName){if(!(blob instanceof Blob)||typeof FileReader!=="function")return;var bt=String(blob.type||"").trim().toLowerCase();if(!bt||bt==="application/octet-stream"){var inf=inferMime(fileName);if(inf){try{blob=new Blob([blob],{type:inf});}catch(e){}}}var reader=new FileReader();reader.onload=function(){if(typeof reader.result==="string")postDataUrl(reader.result,fileName);};try{reader.readAsDataURL(blob);}catch(e){}}function isDownloadAnchor(el){if(!el||el.nodeType!==1||typeof el.hasAttribute!=="function")return false;var tag=String(el.localName||el.tagName||"").toLowerCase();return (tag==="a"||tag==="area")&&el.hasAttribute("download");}function forwardAnchor(el){if(!isDownloadAnchor(el)||!hasUserActivation())return false;var rawHref=(el.getAttribute("href")||"").trim();if(!rawHref)return false;var scheme=rawHref.slice(0,5).toLowerCase();var fileName=el.getAttribute("download")||"";if(scheme==="data:"){postDataUrl(rawHref,fileName);return true;}if(scheme==="blob:"){var tracked=blobMap?blobMap.get(rawHref):null;if(tracked){sendBlob(tracked,fileName);return true;}if(typeof fetch==="function"){fetch(rawHref).then(function(r){return r.blob();}).then(function(b){sendBlob(b,fileName);}).catch(function(){});return true;}}return false;}function wrapClick(proto){if(!proto||typeof proto.click!=="function")return;var origClick=proto.click;proto.click=function(){if(forwardAnchor(this))return;return origClick.apply(this,arguments);};}var htmlProto=window.HTMLElement&&window.HTMLElement.prototype;var anchorProto=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;wrapClick(htmlProto);if(anchorProto&&Object.prototype.hasOwnProperty.call(anchorProto,"click")){wrapClick(anchorProto);}document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var path=typeof e.composedPath==="function"?e.composedPath():null;var link=null;if(path&&path.length){for(var i=0;i<path.length;i++){if(isDownloadAnchor(path[i])){link=path[i];break;}}}else{var n=e.target;while(n){if(isDownloadAnchor(n)){link=n;break;}n=n.parentElement||n.parentNode||null;}}if(link&&forwardAnchor(link)){e.preventDefault();}},true);})();</script><script>(function(){var h=document.head;if(!h||h.querySelector('link[data-host-fonts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-host-fonts','');l.href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap";h.appendChild(l);})();</script><link rel="stylesheet" data-host-fonts="" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&amp;family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&amp;family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&amp;display=swap"><script>(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();document.addEventListener('DOMContentLoaded',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});window.addEventListener('load',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fitness"></head><body class="bg-[var(--background)] text-[var(--foreground)] m-0 p-0 min-h-full">
 
 
   <meta charset="UTF-8">
@@ -89,7 +89,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </h1>
             <span id="data-badge" class="text-xs px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] num whitespace-nowrap">RENPHO · Strong</span>
           </div>
-          <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">16 Waage-Messungen · 422 Workouts · Stand 05.12.2026</p>
+          <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">16 Waage-Messungen · 422 Workouts · Bauch 96,5 cm · Stand 10.12.2026</p>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
@@ -169,7 +169,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
         <div>
           <h2 class="text-base font-semibold text-[var(--foreground)]">Neue CSV-Daten importieren</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">RENPHO Health &amp; Strong App Exporte automatisch erkennen</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">RENPHO, Strong, Apple Health &amp; Bauchumfang automatisch erkennen</p>
         </div>
         <button id="im-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
           Schließen
@@ -195,7 +195,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
         <div id="dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--content)] p-6 text-center transition cursor-pointer hover:border-[var(--primary)]">
           <p class="text-sm font-medium text-[var(--foreground)]">CSV-Dateien hierher ziehen oder klicken</p>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong &amp; Apple Health (.csv / .txt) — auch gleichzeitig</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Apple Health &amp; Bauchumfang (.csv / .txt) — auch gleichzeitig</p>
           <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" multiple="" class="hidden">
         </div>
 
@@ -553,6 +553,58 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         });
     }
 
+    function aggregateWaistByGranularity(waistList, gran) {
+      const groups = new Map();
+      for (const item of waistList) {
+        if (item.cm == null) continue;
+        const bk = getBucketKey(item.d, gran);
+        if (!groups.has(bk)) groups.set(bk, []);
+        groups.get(bk).push(item);
+      }
+      return Array.from(groups.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([key, items]) => {
+          const vals = items.map(x => x.cm);
+          return {
+            key,
+            count: items.length,
+            firstDate: items[0].d,
+            lastDate: items[items.length - 1].d,
+            cm: vals.reduce((a, b) => a + b, 0) / vals.length,
+            min: Math.min(...vals),
+            max: Math.max(...vals),
+            items
+          };
+        });
+    }
+
+    function todayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function exportWaistCSV() {
+      if (!state.waist.length) return;
+      const lines = ['Datum,Bauchumfang(cm)'];
+      for (const item of state.waist) {
+        lines.push(`${item.d},${item.cm.toFixed(1)}`);
+      }
+      const csvText = lines.join('\n') + '\n';
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'bauchumfang.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showSyncToast(`✓ bauchumfang.csv (${state.waist.length} Messungen) exportiert — optional in iCloud Drive/Fitness sichern.`);
+    }
+
     // =========================================================================
     // 3. STATE & DATA HYDRATION
     // =========================================================================
@@ -561,12 +613,13 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       scale: [],
       workouts: [],
       health: [],
+      waist: [],
       isCustomData: false,
       tab: 'overview',
       range: 'phase2026',
       overviewOverlay: 'bf', // 'bf' | 'mm' | 'steps' | 'none'
       overviewGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
-      bodyMetric: 'w',       // 'w' | 'bf' | 'mm' | 'smm' | 'ffm' | 'wat' | 'bmr'
+      bodyMetric: 'w',       // 'w' | 'bf' | 'mm' | 'smm' | 'ffm' | 'wat' | 'bmr' | 'waist'
       bodyGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
       bodyShowAvg: true,
       healthMetric: 'steps',
@@ -625,7 +678,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return list;
     }
 
-    function dehydrateForStorage(scale, workouts, health = []) {
+    function dehydrateForStorage(scale, workouts, health = [], waist = []) {
       const exList = [], exMap = new Map();
       const wnList = [], wnMap = new Map();
       const w = workouts.map(wk => {
@@ -636,11 +689,11 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         });
         return [wk.dt, wnMap.get(wk.name), wk.dur, exArr];
       });
-      return { scale, health, e: exList, n: wnList, w };
+      return { scale, health, waist, e: exList, n: wnList, w };
     }
 
     async function loadEmbeddedPayload() {
-      if (!EMBEDDED_DATA_B64) return { scale: [], health: [], e: [], n: [], w: [] };
+      if (!EMBEDDED_DATA_B64) return { scale: [], health: [], waist: [], e: [], n: [], w: [] };
       const bin = atob(EMBEDDED_DATA_B64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -654,7 +707,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
     function saveCustomData() {
       try {
-        const packed = dehydrateForStorage(state.scale, state.workouts, state.health);
+        const packed = dehydrateForStorage(state.scale, state.workouts, state.health, state.waist);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(packed));
       } catch (_) {}
     }
@@ -677,6 +730,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (state.scale.length) dates.push(state.scale[state.scale.length - 1].d);
       if (state.workouts.length) dates.push(state.workouts[state.workouts.length - 1].d);
       if (state.health.length) dates.push(state.health[state.health.length - 1].d);
+      if (state.waist.length) dates.push(state.waist[state.waist.length - 1].d);
       return dates.length ? dates.sort()[dates.length - 1] : '2026-12-05';
     }
 
@@ -691,8 +745,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         }
         if (cur < start) start = cur;
       }
-      if (!state.scale.length && !state.workouts.length && state.health.length) {
-        start = state.health[0].d;
+      if (!state.scale.length && !state.workouts.length) {
+        if (state.health.length) start = state.health[0].d;
+        else if (state.waist.length) start = state.waist[0].d;
       }
       return start;
     }
@@ -712,6 +767,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (state.workouts.length) firstDates.push(state.workouts[0].d);
       if (state.scale.length) firstDates.push(state.scale[0].d);
       if (state.health.length) firstDates.push(state.health[0].d);
+      if (state.waist.length) firstDates.push(state.waist[0].d);
       const start = firstDates.length ? firstDates.sort()[0] : '2022-11-10';
       return { start, end: latest, label: `Gesamt (${start.slice(0, 4)}–${latest.slice(0, 4)})` };
     }
@@ -721,7 +777,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const scale = state.scale.filter(s => s.d >= bounds.start && s.d <= bounds.end);
       const workouts = state.workouts.filter(w => w.d >= bounds.start && w.d <= bounds.end);
       const health = state.health.filter(h => h.d >= bounds.start && h.d <= bounds.end);
-      return { bounds, scale, workouts, health };
+      const waist = state.waist.filter(x => x.d >= bounds.start && x.d <= bounds.end);
+      return { bounds, scale, workouts, health, waist };
     }
 
     function getExerciseHistory(exerciseName, workoutsList) {
@@ -1320,6 +1377,12 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const totalSteps = stepDays.reduce((a, b) => a + b.steps, 0);
       const healthByDay = new Map(state.health.map(h => [h.d, h]));
 
+      // Bauchumfang KPI (when available)
+      const latestWaist = state.waist.length ? state.waist[state.waist.length - 1] : null;
+      const firstWaist = state.waist.length > 1 ? state.waist[0] : null;
+      const waistDelta = (latestWaist && firstWaist) ? latestWaist.cm - firstWaist.cm : null;
+      const waistByDay = new Map(state.waist.map(x => [x.d, x]));
+
       // Progress insights in current range
       const progressions = getTopProgressions(workouts).filter(p => p.pct > 0).slice(0, 5);
       const recentWorkouts = [...workouts].reverse().slice(0, 6);
@@ -1348,13 +1411,14 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const dayWks = wkDayMap.get(iso) || [];
           const hasScale = scaleDaySet.has(iso);
           const dayH = healthByDay.get(iso);
+          const dayWaist = waistByDay.get(iso);
           let bg = 'bg-[var(--content)]';
           let ring = '';
           if (dayWks.length) {
             const vol = dayWks.reduce((s, x) => s + x.totalVol, 0);
             bg = vol > 4500 ? 'bg-[var(--chart-1)]' : 'bg-[var(--chart-3)]';
           }
-          if (hasScale && !dayWks.length) {
+          if ((hasScale || dayWaist) && !dayWks.length) {
             ring = 'ring-1 ring-inset ring-[var(--chart-2)]';
           }
           const tip = future ? '' : esc(`
@@ -1363,6 +1427,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               ${dayWks.length ? dayWks.map(x => `${esc(x.name)} · ${fmtInt.format(Math.round(x.totalVol))} kg`).join('<br>') : 'Kein Training'}
             </div>
             ${hasScale ? '<div class="text-[var(--chart-2)] mt-0.5">Waage-Messung vorhanden</div>' : ''}
+            ${dayWaist ? `<div class="text-[var(--chart-3)] mt-0.5 num">Bauchumfang: ${fmt1.format(dayWaist.cm)} cm</div>` : ''}
             ${dayH && dayH.steps != null ? `<div class="text-[var(--chart-3)] mt-0.5 num">${fmtInt.format(Math.round(dayH.steps))} Schritte</div>` : ''}
           `);
           cells += `<div class="w-4 h-4 sm:w-5 sm:h-5 rounded-[4px] ${future ? 'opacity-20 bg-[var(--content)]' : bg + ' ' + ring} heatmap-cell" ${tip ? `data-tip="${tip}"` : ''}></div>`;
@@ -1381,9 +1446,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         : `${bounds.label} · ${workouts.length} Einheiten (${state.overviewGranularity === 'daily' ? 'täglich' : state.overviewGranularity === 'weekly' ? 'wöchentlich' : 'monatlich'})`;
 
       const hasStepsKpi = avgSteps !== null;
+      const hasWaistKpi = latestWaist !== null;
+      const kpiCount = 5 + (hasWaistKpi ? 1 : 0) + (hasStepsKpi ? 1 : 0);
+      const kpiGridClass = kpiCount === 7
+        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+        : kpiCount === 6
+          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+          : 'grid-cols-2 lg:grid-cols-5';
       main.innerHTML = `
         <!-- KPI Row -->
-        <section class="grid grid-cols-2 ${hasStepsKpi ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-3">
+        <section class="grid ${kpiGridClass} gap-3">
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Aktuelles Gewicht</div>
             <div class="text-xl sm:text-2xl font-semibold num mt-1">${lastScaleInRange ? fmt2.format(lastScaleInRange.w) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span></div>
@@ -1408,6 +1480,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </div>
           </div>
 
+          ${hasWaistKpi ? `
+            <button type="button" data-go-waist="true" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer">
+              <div class="text-xs text-[var(--muted-foreground)]">Bauchumfang</div>
+              <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmt1.format(latestWaist.cm)} <span class="text-xs font-normal text-[var(--muted-foreground)]">cm</span></div>
+              <div class="text-xs mt-1 num ${waistDelta !== null && waistDelta < 0 ? 'text-[var(--success)]' : waistDelta !== null && waistDelta > 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">
+                ${waistDelta !== null ? `Δ ${fmtSigned(waistDelta, 1, 'cm')} · ` : ''}<span class="text-[var(--muted-foreground)]">${fmtShortDate(latestWaist.d)}</span>
+              </div>
+            </button>
+          ` : ''}
+
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Workouts</div>
             <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtInt.format(workouts.length)}</div>
@@ -1416,7 +1498,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </div>
           </div>
 
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 ${hasStepsKpi ? '' : 'col-span-2 lg:col-span-1'}">
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 ${kpiCount === 5 ? 'col-span-2 lg:col-span-1' : ''}">
             <div class="text-xs text-[var(--muted-foreground)]">Trainingsvolumen</div>
             <div class="text-xl sm:text-2xl font-semibold num mt-1">${totalVol >= 100000 ? fmt1.format(totalVol / 1000) + ' t' : fmtInt.format(Math.round(totalVol)) + ' <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span>'}</div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
@@ -1424,7 +1506,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </div>
           </div>
           ${hasStepsKpi ? `
-            <button type="button" data-go-tab="health" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer">
+            <button type="button" data-go-tab="health" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer ${kpiCount === 7 ? 'col-span-2 sm:col-span-1 lg:col-span-2' : ''}">
               <div class="text-xs text-[var(--muted-foreground)]">Ø Schritte / Tag</div>
               <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtInt.format(Math.round(avgSteps))}</div>
               <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
@@ -1568,19 +1650,20 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       main.querySelectorAll('[data-go-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.goTab));
       });
+      main.querySelectorAll('[data-go-waist]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bodyMetric = 'waist';
+          switchTab('body');
+        });
+      });
       bindWorkoutClicks(main);
     }
 
     function renderBody() {
       const main = document.getElementById('app-main');
-      const scale = state.scale; // Always show all scale readings (or filtered if range has >= 2)
-      if (!scale.length) {
-        main.innerHTML = `<div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-10 text-center text-sm text-[var(--muted-foreground)]">Keine RENPHO-Waagedaten vorhanden. Importiere eine CSV über den Button oben rechts.</div>`;
-        return;
-      }
+      const scale = state.scale;
+      const waist = state.waist;
 
-      const first = scale[0];
-      const latest = scale[scale.length - 1];
       const metrics = {
         w: { label: 'Gewicht', unit: 'kg', dec: 2, color: 'var(--chart-1)' },
         bf: { label: 'Körperfettanteil', unit: '%', dec: 1, color: 'var(--chart-4)' },
@@ -1588,47 +1671,68 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         smm: { label: 'Skelettmuskelmasse', unit: 'kg', dec: 2, color: 'var(--chart-3)' },
         ffm: { label: 'Fettfreies Gewicht', unit: 'kg', dec: 2, color: 'var(--chart-5)' },
         wat: { label: 'Körperwasser', unit: '%', dec: 1, color: 'var(--chart-6)' },
-        bmr: { label: 'Grundumsatz', unit: 'kcal', dec: 0, color: 'var(--chart-1)' }
+        bmr: { label: 'Grundumsatz', unit: 'kcal', dec: 0, color: 'var(--chart-1)' },
+        waist: { label: 'Bauchumfang', unit: 'cm', dec: 1, color: 'var(--chart-3)' }
       };
+
+      if (!scale.length && state.bodyMetric !== 'waist') {
+        state.bodyMetric = 'waist';
+      }
+      const isWaist = state.bodyMetric === 'waist';
       const m = metrics[state.bodyMetric] || metrics.w;
-      const vals = scale.map(s => s[state.bodyMetric]).filter(v => v != null);
-      const minVal = Math.min(...vals);
-      const maxVal = Math.max(...vals);
-      const avgVal = vals.reduce((a, b) => a + b, 0) / vals.length;
-      const delta = latest[state.bodyMetric] - first[state.bodyMetric];
+
+      // Active metric series for KPI summary cards
+      const series = isWaist
+        ? waist.map(x => ({ d: x.d, val: x.cm }))
+        : scale.filter(s => s[state.bodyMetric] != null).map(s => ({ d: s.d, val: s[state.bodyMetric] }));
+      const firstPt = series[0] || null;
+      const latestPt = series.length ? series[series.length - 1] : null;
+      const vals = series.map(x => x.val);
+      const minVal = vals.length ? Math.min(...vals) : null;
+      const maxVal = vals.length ? Math.max(...vals) : null;
+      const avgVal = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      const delta = (firstPt && latestPt && series.length > 1) ? latestPt.val - firstPt.val : null;
+
+      // Waist card summary
+      const latestWaist = waist.length ? waist[waist.length - 1] : null;
+      const firstWaist = waist.length > 1 ? waist[0] : null;
+      const waistTotalDelta = (latestWaist && firstWaist) ? latestWaist.cm - firstWaist.cm : null;
 
       const workoutByDay = new Map();
       state.workouts.forEach(w => workoutByDay.set(w.d, w));
 
-      // Body composition bar segments
-      const skelPct = latest.smp || 0;
-      const otherMuscPct = Math.max((latest.mp || 0) - skelPct, 0);
-      const bonePct = latest.bp || 0;
-      const fatPct = latest.bf || 0;
+      // Body composition bar segments (when RENPHO data exists)
+      const latest = scale.length ? scale[scale.length - 1] : null;
+      const skelPct = latest ? (latest.smp || 0) : 0;
+      const otherMuscPct = latest ? Math.max((latest.mp || 0) - skelPct, 0) : 0;
+      const bonePct = latest ? (latest.bp || 0) : 0;
+      const fatPct = latest ? (latest.bf || 0) : 0;
       const totalSeg = skelPct + otherMuscPct + bonePct + fatPct || 100;
 
       main.innerHTML = `
         <!-- Metric Summary Cards -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Aktuell (${fmtDateDE(latest.d)})</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(latest[state.bodyMetric], m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">Δ seit ${fmtShortDate(first.d)}: ${fmtSigned(delta, m.dec, m.unit)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Aktuell${latestPt ? ` (${fmtDateDE(latestPt.d)})` : ''}</div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${latestPt ? fmtVar(latestPt.val, m.dec) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
+            <div class="text-xs mt-1 num ${isWaist && delta !== null ? (delta < 0 ? 'text-[var(--success)]' : delta > 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]') : 'text-[var(--muted-foreground)]'}">
+              ${delta !== null ? `Δ seit ${fmtShortDate(firstPt.d)}: ${fmtSigned(delta, m.dec, m.unit)}` : (series.length === 1 ? '1 Messung vorhanden' : 'Noch keine Messwerte')}
+            </div>
           </div>
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Durchschnitt (${scale.length} Tage)</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(avgVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">Spanne: ${fmtVar(maxVal - minVal, m.dec)} ${m.unit}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Durchschnitt (${series.length} ${isWaist ? (series.length === 1 ? 'Messung' : 'Messungen') : 'Tage'})</div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${avgVal !== null ? fmtVar(avgVal, m.dec) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">Spanne: ${minVal !== null ? `${fmtVar(maxVal - minVal, m.dec)} ${m.unit}` : '–'}</div>
           </div>
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Tiefstwert</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(minVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${fmtDateDE(scale.find(s => s[state.bodyMetric] === minVal)?.d)}</div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${minVal !== null ? fmtVar(minVal, m.dec) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${minVal !== null ? fmtDateDE(series.find(s => s.val === minVal)?.d) : '–'}</div>
           </div>
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Höchstwert</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(maxVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${fmtDateDE(scale.find(s => s[state.bodyMetric] === maxVal)?.d)}</div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${maxVal !== null ? fmtVar(maxVal, m.dec) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit}</span></div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${maxVal !== null ? fmtDateDE(series.find(s => s.val === maxVal)?.d) : '–'}</div>
           </div>
         </section>
 
@@ -1645,7 +1749,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </div>
             <div class="flex items-center gap-3 flex-wrap">
               ${granularityToggleHtml('body-gran', state.bodyGranularity)}
-              ${state.bodyGranularity === 'daily' ? `
+              ${state.bodyGranularity === 'daily' && !isWaist ? `
                 <label class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer whitespace-nowrap">
                   <input id="body-avg-toggle" type="checkbox" ${state.bodyShowAvg ? 'checked' : ''} class="accent-[var(--primary)]" />
                   5-Tage-Trend
@@ -1656,11 +1760,80 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <div id="body-trend-chart" class="w-full"></div>
           <div class="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
             <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:${m.color}"></span> ${state.bodyGranularity === 'daily' ? m.label : `Ø ${m.label} (${state.bodyGranularity === 'weekly' ? 'Woche' : 'Monat'})`} (${m.unit})</span>
-            ${state.bodyGranularity === 'daily' && state.bodyShowAvg ? `<span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed border-[var(--chart-2)]"></span> 5-Tage-Schnitt</span>` : ''}
-            ${state.bodyGranularity === 'daily' ? `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2 rounded-[2px] inline-block bg-[var(--chart-3)]"></span> Trainingstag</span>` : ''}
+            ${state.bodyGranularity === 'daily' && !isWaist && state.bodyShowAvg ? `<span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed border-[var(--chart-2)]"></span> 5-Tage-Schnitt</span>` : ''}
+            ${state.bodyGranularity === 'daily' && !isWaist ? `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2 rounded-[2px] inline-block bg-[var(--chart-3)]"></span> Trainingstag</span>` : ''}
           </div>
         </section>
 
+        <!-- Bauchumfang (Manual Measurement & Log) -->
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold">Bauchumfang erfassen &amp; Verlauf</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+                ${latestWaist
+                  ? `Aktuell <strong class="text-[var(--foreground)] num">${fmt1.format(latestWaist.cm)} cm</strong> (${fmtDateDE(latestWaist.d)})${waistTotalDelta !== null ? ` · <span class="num font-medium ${waistTotalDelta < 0 ? 'text-[var(--success)]' : waistTotalDelta > 0 ? 'text-[var(--warning)]' : ''}">Δ ${fmtSigned(waistTotalDelta, 1, 'cm')}</span> seit ${fmtDateDE(firstWaist.d)}` : ''}`
+                  : 'Manuelle Maßband-Messungen direkt hier eintragen (wird lokal im Browser gespeichert)'}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${!isWaist && waist.length ? `
+                <button type="button" id="waist-show-chart-btn"
+                  class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+                  Im Verlauf zeigen
+                </button>
+              ` : ''}
+              ${waist.length ? `
+                <button type="button" id="waist-export-btn" title="Als bauchumfang.csv herunterladen (z. B. für iCloud Drive/Fitness)"
+                  class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+                  bauchumfang.csv exportieren
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <form id="waist-form" class="flex flex-wrap items-end gap-2.5">
+            <label class="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
+              <span>Datum</span>
+              <input id="waist-date" type="date" value="${todayIso()}" required
+                class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] num" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
+              <span>Umfang (cm)</span>
+              <input id="waist-cm" type="text" inputmode="decimal" placeholder="z. B. 95,0" required
+                class="w-32 text-xs px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)] num" />
+            </label>
+            <button type="submit"
+              class="text-xs font-medium px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+              + Speichern
+            </button>
+            <span id="waist-form-msg" class="text-xs text-[var(--muted-foreground)] self-center"></span>
+          </form>
+
+          ${waist.length ? `
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${[...waist].reverse().map((item, idx, arr) => {
+                const prev = arr[idx + 1];
+                const dCm = prev ? item.cm - prev.cm : null;
+                return `
+                  <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs num">
+                    <span class="text-[var(--muted-foreground)]">${fmtDateDE(item.d)}</span>
+                    <span class="font-semibold text-[var(--foreground)]">${fmt1.format(item.cm)} cm</span>
+                    ${dCm !== null ? `<span class="font-medium ${dCm < 0 ? 'text-[var(--success)]' : dCm > 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">${fmtSigned(dCm, 1)}</span>` : ''}
+                    <button type="button" data-waist-del="${item.d}" title="Messwert entfernen"
+                      class="text-[var(--muted-foreground)] hover:text-[var(--error)] transition cursor-pointer leading-none px-0.5">×</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="text-xs text-[var(--muted-foreground)]">
+              Tipp: Optional kannst du deine Werte als <code>bauchumfang.csv</code> in <code>iCloud Drive/Fitness</code> sichern — dann werden sie beim Klick auf „Sync“ automatisch mitgeladen.
+            </div>
+          `}
+        </section>
+
+        ${latest ? `
         <!-- Body Composition Breakdown + Secondary Indicators -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-7 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
@@ -1730,7 +1903,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         <!-- Weigh-In Log Table -->
         <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
           <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
-            <h2 class="text-sm sm:text-base font-semibold">Alle Messwerte (${scale.length})</h2>
+            <h2 class="text-sm sm:text-base font-semibold">Alle Waage-Messwerte (${scale.length})</h2>
             <span class="text-xs text-[var(--muted-foreground)]">Neueste zuerst</span>
           </div>
           <div class="overflow-x-auto">
@@ -1771,10 +1944,50 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </table>
           </div>
         </section>
+        ` : `
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-8 text-center text-xs text-[var(--muted-foreground)]">
+            Noch keine RENPHO-Waagedaten geladen — importiere eine CSV über den Button oben rechts oder synchronisiere deinen iCloud-Ordner.
+          </div>
+        `}
       `;
 
       let pts = [];
-      if (state.bodyGranularity === 'daily') {
+      if (isWaist) {
+        if (state.bodyGranularity === 'daily') {
+          pts = waist.map((item, idx) => {
+            const prev = idx > 0 ? waist[idx - 1] : null;
+            const dv = prev ? item.cm - prev.cm : null;
+            const daysDiff = prev ? isoToDayNum(item.d) - isoToDayNum(prev.d) : null;
+            return {
+              xLabel: fmtShortDate(item.d),
+              fullLabel: fmtWeekdayDate(item.d),
+              y: item.cm,
+              workoutName: null,
+              subLines: [
+                dv !== null ? `Δ zur Vor-Messung: ${fmtSigned(dv, 1, 'cm')} (${daysDiff} Tage)` : 'Erster Messwert'
+              ]
+            };
+          });
+        } else {
+          const agg = aggregateWaistByGranularity(waist, state.bodyGranularity);
+          const multiYear = agg.length > 1 && agg[0].key.slice(0, 4) !== agg[agg.length - 1].key.slice(0, 4);
+          const prevWord = state.bodyGranularity === 'weekly' ? 'Vorwoche' : 'Vormonat';
+          pts = agg.map((g, idx, arr) => {
+            const prev = idx > 0 ? arr[idx - 1] : null;
+            const dv = prev ? g.cm - prev.cm : null;
+            return {
+              xLabel: fmtBucketShort(g.key, state.bodyGranularity, multiYear),
+              fullLabel: `${fmtBucketFull(g.key, state.bodyGranularity)} (${g.count === 1 ? '1 Messung' : `Ø aus ${g.count} Messungen`})`,
+              y: g.cm,
+              workoutName: null,
+              subLines: [
+                dv !== null ? `Δ zur ${prevWord}: ${fmtSigned(dv, 1, 'cm')}` : `Datum: ${fmtDateDE(g.firstDate)}`,
+                g.count > 1 ? `Min–Max: ${fmt1.format(g.min)}–${fmt1.format(g.max)} cm` : ''
+              ].filter(Boolean)
+            };
+          });
+        }
+      } else if (state.bodyGranularity === 'daily') {
         pts = scale.map((s, idx) => {
           const prev = idx > 0 ? scale[idx - 1] : null;
           const dv = prev ? s[state.bodyMetric] - prev[state.bodyMetric] : null;
@@ -1823,8 +2036,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         color: m.color,
         decimals: m.dec,
         unit: m.unit,
-        showAvg: state.bodyGranularity === 'daily' && state.bodyShowAvg,
-        showPointLabels: state.bodyGranularity !== 'daily'
+        showAvg: !isWaist && state.bodyGranularity === 'daily' && state.bodyShowAvg,
+        showPointLabels: isWaist || state.bodyGranularity !== 'daily'
       });
 
       main.querySelectorAll('[data-body-m]').forEach(btn => {
@@ -1842,6 +2055,46 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       document.getElementById('body-avg-toggle')?.addEventListener('change', (e) => {
         state.bodyShowAvg = e.target.checked;
         renderBody();
+      });
+      document.getElementById('waist-show-chart-btn')?.addEventListener('click', () => {
+        state.bodyMetric = 'waist';
+        renderBody();
+      });
+      document.getElementById('waist-export-btn')?.addEventListener('click', exportWaistCSV);
+      document.getElementById('waist-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dEl = document.getElementById('waist-date');
+        const cmEl = document.getElementById('waist-cm');
+        const msgEl = document.getElementById('waist-form-msg');
+        const d = parseFlexibleDate(dEl?.value);
+        const cm = parseNum(cmEl?.value);
+        if (!d || cm === null || cm < 30 || cm > 250) {
+          if (msgEl) {
+            msgEl.textContent = 'Bitte gültiges Datum und Wert in cm (z. B. 95,0) eingeben.';
+            msgEl.className = 'text-xs text-[var(--error)] self-center';
+          }
+          return;
+        }
+        const rounded = Math.round(cm * 10) / 10;
+        const byDate = new Map(state.waist.map(x => [x.d, x]));
+        byDate.set(d, { d, cm: rounded });
+        state.waist = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+        state.isCustomData = true;
+        saveCustomData();
+        updateHeaderMeta();
+        showSyncToast(`✓ Bauchumfang gespeichert: ${fmtDateDE(d)} · ${fmt1.format(rounded)} cm`);
+        renderBody();
+      });
+      main.querySelectorAll('[data-waist-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetDate = btn.dataset.waistDel;
+          state.waist = state.waist.filter(x => x.d !== targetDate);
+          state.isCustomData = true;
+          saveCustomData();
+          updateHeaderMeta();
+          showSyncToast(`Messwert vom ${fmtDateDE(targetDate)} entfernt.`);
+          renderBody();
+        });
       });
       bindWorkoutClicks(main);
     }
@@ -2626,6 +2879,12 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
       m = s.match(/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/);
       if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      m = s.match(/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{2})(?!\d)/);
+      if (m) {
+        const yr = parseInt(m[3], 10);
+        const fullYr = yr >= 70 ? 1900 + yr : 2000 + yr;
+        return `${fullYr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      }
       return null;
     }
 
@@ -2644,37 +2903,87 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0);
     }
 
+    function isWaistTypeLabel(rawType) {
+      const t = String(rawType || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+      return /^(bauchumfang|taillenumfang|taille|waist|waistcircumference)$/.test(t);
+    }
+
     function importCSVText(text, merge) {
       const { headers, records, rawRows } = parseCSV(text);
       if (!records.length && (!rawRows || !rawRows.length)) return { type: 'unknown', added: 0 };
       const hLower = headers.map(h => h.toLowerCase());
 
-      // Detect Apple Health (Datum,Typ,Wert or Date,Type,Value — tolerant of duplicate headers)
+      // Detect dedicated Bauchumfang CSV (e.g. Datum,Bauchumfang(cm) or Date,Waist)
+      const waistColIdx = headers.findIndex(h => /bauchumfang|taillenumfang|taille|waist/i.test(h));
+      const dateColIdx = hLower.findIndex(h => h === 'datum' || h === 'date');
+      if (waistColIdx !== -1 && dateColIdx !== -1 && !headers.some(h => /gewicht\s*\(kg\)|weight\s*\(kg\)/i.test(h))) {
+        const byDate = new Map(merge ? state.waist.map(x => [x.d, x]) : []);
+        const prevCount = byDate.size;
+        let parsedCount = 0;
+        for (const r of rawRows.slice(1)) {
+          if (!r || r.length <= Math.max(dateColIdx, waistColIdx)) continue;
+          const d = parseFlexibleDate(r[dateColIdx]);
+          let rawVal = (r[waistColIdx] ?? '').trim();
+          // Tolerate unquoted German decimal comma inside a 2-column comma CSV (e.g. 01.05.26,90,5)
+          if (r.length === waistColIdx + 2 && /^\d+$/.test(rawVal) && /^\d{1,2}$/.test((r[waistColIdx + 1] ?? '').trim())) {
+            rawVal = `${rawVal}.${r[waistColIdx + 1].trim()}`;
+          }
+          const cm = parseNum(rawVal.replace(/\s*cm$/i, ''));
+          if (!d || cm === null || cm < 30 || cm > 250) continue;
+          byDate.set(d, { d, cm: Math.round(cm * 10) / 10 });
+          parsedCount++;
+        }
+        state.waist = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+        return { type: 'Bauchumfang', total: parsedCount, added: Math.max(state.waist.length - prevCount, 0) };
+      }
+
+      // Detect Apple Health (Datum,Typ,Wert or Date,Type,Value — tolerant of duplicate headers & optional Bauchumfang rows)
       const isHealthHeader = (hLower.includes('datum') || hLower.includes('date')) &&
         (hLower.includes('typ') || hLower.includes('type')) &&
         (hLower.includes('wert') || hLower.includes('value'));
-      const isHealthHeaderless = !isHealthHeader && rawRows && rawRows.some(r => r.length >= 3 && parseFlexibleDate(r[0]) && normalizeHealthKey(r[1]) && parseNum(r[2]) !== null);
+      const isHealthHeaderless = !isHealthHeader && rawRows && rawRows.some(r => r.length >= 3 && parseFlexibleDate(r[0]) && (normalizeHealthKey(r[1]) || isWaistTypeLabel(r[1])) && parseNum(r[2]) !== null);
       if (isHealthHeader || isHealthHeaderless) {
         const byDate = new Map(merge ? state.health.map(h => [h.d, { ...h }]) : []);
+        const waistByDate = new Map(merge ? state.waist.map(x => [x.d, x]) : []);
         const prevDays = byDate.size;
+        const prevWaist = waistByDate.size;
         const rowsToRead = isHealthHeader ? rawRows.slice(1) : rawRows;
         const dIdx = isHealthHeader ? Math.max(hLower.indexOf('datum'), hLower.indexOf('date'), 0) : 0;
         const tIdx = isHealthHeader ? Math.max(hLower.indexOf('typ'), hLower.indexOf('type'), 1) : 1;
         const vIdx = isHealthHeader ? Math.max(hLower.indexOf('wert'), hLower.indexOf('value'), 2) : 2;
-        let parsedCount = 0;
+        let parsedHealth = 0;
+        let parsedWaist = 0;
         for (const r of rowsToRead) {
           if (!r || r.length < 3) continue;
           const d = parseFlexibleDate(r[dIdx]);
+          let rawVal = (r[vIdx] ?? '').trim();
+          if (r.length === vIdx + 2 && /^\d+$/.test(rawVal) && /^\d{1,2}$/.test((r[vIdx + 1] ?? '').trim())) {
+            rawVal = `${rawVal}.${r[vIdx + 1].trim()}`;
+          }
+          const val = parseNum(rawVal.replace(/\s*cm$/i, ''));
+          if (!d || val === null) continue;
+          if (isWaistTypeLabel(r[tIdx])) {
+            if (val >= 30 && val <= 250) {
+              waistByDate.set(d, { d, cm: Math.round(val * 10) / 10 });
+              parsedWaist++;
+            }
+            continue;
+          }
           const key = normalizeHealthKey(r[tIdx]);
-          const val = parseNum(r[vIdx]);
-          if (!d || !key || val === null) continue;
+          if (!key) continue;
           const entry = byDate.get(d) || { d };
           entry[key] = val;
           byDate.set(d, entry);
-          parsedCount++;
+          parsedHealth++;
         }
-        state.health = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
-        return { type: 'Apple Health', total: state.health.length, parsedRows: parsedCount, added: Math.max(state.health.length - prevDays, 0) };
+        if (parsedWaist > 0) {
+          state.waist = Array.from(waistByDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+        }
+        if (parsedHealth > 0 || !parsedWaist) {
+          state.health = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+          return { type: 'Apple Health', total: state.health.length, parsedRows: parsedHealth, added: Math.max(state.health.length - prevDays, 0) };
+        }
+        return { type: 'Bauchumfang', total: parsedWaist, added: Math.max(state.waist.length - prevWaist, 0) };
       }
 
       // Detect RENPHO
@@ -2838,6 +3147,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       state.scale = payload.scale || [];
       state.workouts = hydrateWorkouts(payload);
       state.health = payload.health || [];
+      state.waist = payload.waist || [];
       state.isCustomData = false;
       importStatus.innerHTML = EMBEDDED_DATA_B64 ? '✓ Originaldaten wiederhergestellt.' : '✓ Alle lokalen Daten gelöscht.';
       importStatus.classList.remove('hidden');
@@ -2968,13 +3278,15 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const beforeScale = state.scale.length;
       const beforeWorkouts = state.workouts.length;
       const beforeHealth = state.health.length;
-      let renphoFiles = 0, strongFiles = 0, healthFiles = 0;
+      const beforeWaist = state.waist.length;
+      let renphoFiles = 0, strongFiles = 0, healthFiles = 0, waistFiles = 0;
       for (const f of files) {
         const txt = await f.text();
         const res = importCSVText(txt, true);
         if (res.type === 'RENPHO') renphoFiles++;
         else if (res.type === 'Strong') strongFiles++;
         else if (res.type === 'Apple Health') healthFiles++;
+        else if (res.type === 'Bauchumfang') waistFiles++;
       }
       state.isCustomData = true;
       saveCustomData();
@@ -2984,14 +3296,17 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const addedS = Math.max(state.scale.length - beforeScale, 0);
       const addedW = Math.max(state.workouts.length - beforeWorkouts, 0);
       const addedH = Math.max(state.health.length - beforeHealth, 0);
+      const addedWaist = Math.max(state.waist.length - beforeWaist, 0);
       const deltas = [];
       if (addedS) deltas.push(`+${addedS} Waage`);
       if (addedW) deltas.push(`+${addedW} Workouts`);
       if (addedH) deltas.push(`+${addedH} Health-Tage`);
+      if (addedWaist) deltas.push(`+${addedWaist} Bauchumfang`);
       const deltaStr = deltas.length ? ` · <strong>${deltas.join(', ')} neu</strong>` : ' · alles auf aktuellem Stand';
       const healthSummary = state.health.length ? `, ${state.health.length} Health-Tage` : '';
+      const waistSummary = state.waist.length ? `, ${state.waist.length} Bauchumfang` : '';
       showSyncToast(
-        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles} Dateien): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${deltaStr}`
+        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}`
       );
     }
 
@@ -3081,13 +3396,14 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const sub = document.getElementById('header-subtitle');
       const badge = document.getElementById('data-badge');
       if (badge) badge.textContent = state.health.length ? 'RENPHO · Strong · Health' : 'RENPHO · Strong';
-      if (!state.scale.length && !state.workouts.length && !state.health.length) {
+      if (!state.scale.length && !state.workouts.length && !state.health.length && !state.waist.length) {
         sub.textContent = 'Noch keine Daten geladen — verknüpfe deinen iCloud-Ordner oder importiere CSVs';
         return;
       }
       const latest = getLatestDate();
       const healthPart = state.health.length ? ` · ${state.health.length} Health-Tage` : '';
-      sub.textContent = `${state.scale.length} Waage-Messungen · ${state.workouts.length} Workouts${healthPart} · Stand ${fmtDateDE(latest)}${state.isCustomData && EMBEDDED_DATA_B64 ? ' (aktualisiert)' : ''}`;
+      const waistPart = state.waist.length ? ` · Bauch ${fmt1.format(state.waist[state.waist.length - 1].cm)} cm` : '';
+      sub.textContent = `${state.scale.length} Waage-Messungen · ${state.workouts.length} Workouts${healthPart}${waistPart} · Stand ${fmtDateDE(latest)}${state.isCustomData && EMBEDDED_DATA_B64 ? ' (aktualisiert)' : ''}`;
       const phaseOpt = document.querySelector('#range-select option[value="phase2026"]');
       if (phaseOpt) phaseOpt.textContent = `Aktuelle Phase (ab ${fmtDateDE(getPhaseStartDate())})`;
     }
@@ -3102,7 +3418,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
     function renderCurrentTab() {
       hideTooltip();
-      if (!state.scale.length && !state.workouts.length && !state.health.length) {
+      if (!state.scale.length && !state.workouts.length && !state.health.length && !state.waist.length) {
         renderEmptyOnboarding();
         return;
       }
@@ -3179,7 +3495,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (mode === 'local') {
         dataB64 = EMBEDDED_DATA_B64;
         if (state.isCustomData && typeof CompressionStream !== 'undefined') {
-          dataB64 = await compressPayloadToB64(dehydrateForStorage(state.scale, state.workouts, state.health));
+          dataB64 = await compressPayloadToB64(dehydrateForStorage(state.scale, state.workouts, state.health, state.waist));
         }
       }
       const clone = document.documentElement.cloneNode(true);
@@ -3338,6 +3654,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         state.scale = payload.scale || [];
         state.workouts = hydrateWorkouts(payload);
         state.health = payload.health || [];
+        state.waist = payload.waist || [];
         state.isCustomData = Boolean(custom);
         updateHeaderMeta();
         renderCurrentTab();
@@ -3751,10 +4068,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             var IS_MAC = true;
             var SHIFTED_SYMBOL_TO_KEY = {"!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",":":";","\"":"'","\u003c":",",">":".","?":"/","~":"`"};
             var LOWER_CODE_TO_KEY = {"comma":",","period":".","slash":"/","semicolon":";","quote":"'","bracketleft":"[","bracketright":"]","backslash":"\\","minus":"-","equal":"=","backquote":"`"};
-            var findTextAnchorOffsets = (function(a,b,c){function e(q){return q===32||q>=9&&q<=13||q===160}function f(q){var r="",t=!1;for(let u=
-0;u<q.length;u++)e(q.charCodeAt(u))?(t||(r+=" "),t=!0):(r+=q[u],t=!1);return r}function g(q,r,t,u){if(!r)return-1;for(var v=Math.min(t.length,c)+Math.min(u.length,c),x=-1,y=-1,B=0;B<=q.length-r.length;){B=q.indexOf(r,B);if(B===-1)break;let F=0;for(var D=Math.min(t.length,B,c);F<D&&q.charCodeAt(B-1-F)===t.charCodeAt(t.length-1-F);)F++;D=B+r.length;let E=Math.min(u.length,q.length-D,c),G=0;for(;G<E&&q.charCodeAt(D+G)===u.charCodeAt(G);)G++;F+=G;if(F>y&&(y=F,x=B,F===v))break;B+=1}return x}function k(){if(l)return l;
-var q="",r=[],t=[];for(let u=0;u<a.length;u++){if(e(a.charCodeAt(u))){if(q.length>0&&q.charCodeAt(q.length-1)===32){t[t.length-1]=u;continue}q+=" "}else q+=a[u];r.push(u);t.push(u)}return l={text:q,start:r,end:t}}var l=null,m=[];for(let q=0;q<b.length;q++){var n=b[q],p=g(a,n.text,n.beforeText,n.afterText);if(p!==-1){m.push({start:p,end:p+n.text.length});continue}p=k();let r=f(n.text),t=f(n.beforeText);n=f(n.afterText);let u=g(p.text,r,t,n);u===-1&&r.trim()&&r.trim()!==r&&(r=r.trim(),u=g(p.text,r,
-t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m});
+            var findTextAnchorOffsets = (function(a,b,c){function e(q){return q===32||q>=9&&q<=13||q===160}function f(q){var r="",t=!1;for(let u=0;u<q.length;u++)e(q.charCodeAt(u))?(t||(r+=" "),t=!0):(r+=q[u],t=!1);return r}function g(q,r,t,u){if(!r)return-1;for(var v=Math.min(t.length,c)+Math.min(u.length,c),x=-1,y=-1,C=0;C<=q.length-r.length;){C=q.indexOf(r,C);if(C===-1)break;let E=0;for(var D=Math.min(t.length,C,c);E<D&&q.charCodeAt(C-1-E)===t.charCodeAt(t.length-1-E);)E++;D=C+r.length;let F=Math.min(u.length,q.length-D,c),G=0;for(;G<
+F&&q.charCodeAt(D+G)===u.charCodeAt(G);)G++;E+=G;if(E>y&&(y=E,x=C,E===v))break;C+=1}return x}function k(){if(l)return l;var q="",r=[],t=[];for(let u=0;u<a.length;u++){if(e(a.charCodeAt(u))){if(q.length>0&&q.charCodeAt(q.length-1)===32){t[t.length-1]=u;continue}q+=" "}else q+=a[u];r.push(u);t.push(u)}return l={text:q,start:r,end:t}}var l=null,m=[];for(let q=0;q<b.length;q++){var n=b[q],p=g(a,n.text,n.beforeText,n.afterText);if(p!==-1){m.push({start:p,end:p+n.text.length});continue}p=k();let r=f(n.text),
+t=f(n.beforeText);n=f(n.afterText);let u=g(p.text,r,t,n);u===-1&&r.trim()&&r.trim()!==r&&(r=r.trim(),u=g(p.text,r,t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m});
             var anchors = [];
             var lastAnchorsJson = '';
             var anchorTimer;
@@ -4567,4 +4883,4 @@ t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m}
             postToParent({ type: 'FIND_READY' });
           })();
         </script>
-      <script>(function(){var head=document.head;var s=head&&head.querySelector('style[data-host-theme]');window.addEventListener('message',function(event){if(event.source!==window.parent||!event.data||event.data.type!=='THEME_SYNC'||typeof event.data.cssVariables!=='object'||!event.data.cssVariables)return;var vars=event.data.cssVariables;var entries=Object.entries(vars).filter(function(e){return typeof e[0]==='string'&&/^--[a-zA-Z0-9-]+$/.test(e[0])&&typeof e[1]==='string'&&!/[;{}\r\n]|<\/style/i.test(e[1]);});var rootBlock=entries.length?':root { '+entries.map(function(e){return e[0]+': '+e[1]+';';}).join(' ')+' }':'';if(!s&&(true)&&head){var csp=head.querySelector('meta[http-equiv="Content-Security-Policy"]');s=document.createElement('style');s.setAttribute('data-host-theme','');head.insertBefore(s,csp?csp.nextSibling:head.firstChild);}var mode=vars['--theme-type']==='light'?'light':'dark';var other=mode==='light'?'dark':'light';if(s)s.textContent=(rootBlock?rootBlock+' ':'')+"html, body { margin: 0; padding: 0; overflow: hidden; color-scheme: "+mode+"; background-color: transparent; color: var(--foreground, inherit); font-family: var(--font-family, sans-serif); } html { font-size: 16px; } body { font-size: var(--font-size, 14px); } body :is(code, pre, kbd, samp), body .font-mono { font-family: var(--editor-font-family, ui-monospace, monospace); }";var cl=document.documentElement.classList;if(!cl.contains(mode)||cl.contains(other)){cl.remove(other);cl.add(mode);}window.dispatchEvent(new CustomEvent('themechange',{detail:{themeMode:mode,cssVariables:vars}}));});})();</script></body></html>
+      <script>(function(){var head=document.head;var s=head&&head.querySelector('style[data-host-theme]');window.addEventListener('message',function(event){if(event.source!==window.parent||!event.data||event.data.type!=='THEME_SYNC'||typeof event.data.cssVariables!=='object'||!event.data.cssVariables)return;var vars=event.data.cssVariables;var entries=Object.entries(vars).filter(function(e){return typeof e[0]==='string'&&/^--[a-zA-Z0-9-]+$/.test(e[0])&&typeof e[1]==='string'&&!/[;{}\r\n]|<\/style/i.test(e[1]);});var rootBlock=entries.length?':root { '+entries.map(function(e){return e[0]+': '+e[1]+';';}).join(' ')+' }':'';if(!s&&(true)&&head){var csp=head.querySelector('meta[http-equiv="Content-Security-Policy"]');s=document.createElement('style');s.setAttribute('data-host-theme','');head.insertBefore(s,csp?csp.nextSibling:head.firstChild);}var mode=vars['--theme-type']==='light'?'light':'dark';var other=mode==='light'?'dark':'light';function hasFont(v,set){if(!v)return false;var p=v.split(',');for(var i=0;i<p.length;i++){var n=p[i].trim().replace(/^(['"])(.*)\1$/,'$2').trim().toLowerCase();if(Object.prototype.hasOwnProperty.call(set,n))return true;}return false;}var hostedFonts={"google sans flex":1,"google sans code":1,"google sans":1,"inter":1};var gsfFont={'google sans flex':1};if(s)s.textContent=(rootBlock?rootBlock+' ':'')+"html, body { margin: 0; padding: 0; overflow: hidden; color-scheme: "+mode+"; background-color: transparent; color: var(--foreground, inherit); font-family: var(--font-family, sans-serif); } html { font-size: 16px; } body { font-size: var(--font-size, 14px); } body.font-sans, body .font-sans { font-family: var(--font-family, sans-serif); } body :is(code, pre, kbd, samp), body .font-mono { font-family: var(--editor-font-family, ui-monospace, monospace); }"+(hasFont(vars['--font-family'],gsfFont)?" body, body :where(.font-sans) { --font-weight-light: 250; --font-weight-normal: 350; --font-weight-medium: 450; --font-weight-semibold: 550; --font-weight-bold: 650; --font-weight-black: 850; --agy-gsf-rond: 0; --agy-gsf-slnt: 0; --agy-gsf-wdth: 92; --agy-gsf-bold-wght: 490; --agy-gsf-wght: initial; --agy-gsf-fvs: initial; --agy-gsf-italic: normal; font-weight: 350; font-variation-settings: \"ROND\" var(--agy-gsf-rond), \"slnt\" var(--agy-gsf-slnt), \"wdth\" var(--agy-gsf-wdth); } body { font-variant-ligatures: no-contextual; } body :is(h1, h2) { --agy-gsf-rond: 20; --agy-gsf-wdth: 100; --agy-gsf-bold-wght: 650; font-variation-settings: var(--agy-gsf-fvs, \"ROND\" var(--agy-gsf-rond), \"slnt\" var(--agy-gsf-slnt), \"wdth\" var(--agy-gsf-wdth)); } body :is(h3, h4, h5, h6) { --agy-gsf-rond: 20; --agy-gsf-wdth: 94; --agy-gsf-bold-wght: 650; font-variation-settings: var(--agy-gsf-fvs, \"ROND\" var(--agy-gsf-rond), \"slnt\" var(--agy-gsf-slnt), \"wdth\" var(--agy-gsf-wdth)); } body :is(b, strong), body :is(b, strong) :is(code, pre, kbd, samp, .font-mono, .code-block, .katex):not(.font-sans) { font-weight: max(600, var(--agy-gsf-bold-wght)); } body :is(b, strong) { --agy-gsf-wght: , \"wght\" var(--agy-gsf-bold-wght); font-variation-settings: var(--agy-gsf-fvs, \"ROND\" var(--agy-gsf-rond), \"slnt\" var(--agy-gsf-slnt), \"wdth\" var(--agy-gsf-wdth) var(--agy-gsf-wght,)); } body :is(i, em, .italic):not(.codicon, .google-symbols), body :is(i, em, .italic):not(.codicon, .google-symbols) :is(code, pre, kbd, samp, .font-mono, .code-block, .katex):not(.font-sans, .codicon, .google-symbols) { --agy-gsf-slnt: -10; font-style: var(--agy-gsf-italic, normal); font-variation-settings: var(--agy-gsf-fvs, \"ROND\" var(--agy-gsf-rond), \"slnt\" var(--agy-gsf-slnt), \"wdth\" var(--agy-gsf-wdth) var(--agy-gsf-wght,)); } body :where(code, pre, kbd, samp, .font-mono, .code-block, .katex, .google-symbols):where(:not(.font-sans)) { font-weight: 400; } body :is(code, pre, kbd, samp, .font-mono, .code-block, .katex, .google-symbols):not(.font-sans) { --font-weight-light: 300; --font-weight-normal: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700; --font-weight-black: 900; --agy-gsf-bold-wght: 600; --agy-gsf-fvs: normal; --agy-gsf-italic: italic; font-variation-settings: normal; }":'');if(head&&!head.querySelector('link[data-host-fonts]')&&(hasFont(vars['--font-family'],hostedFonts)||hasFont(vars['--editor-font-family'],hostedFonts))){var fl=document.createElement('link');fl.rel='stylesheet';fl.setAttribute('data-host-fonts','');fl.href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap";head.appendChild(fl);}var cl=document.documentElement.classList;if(!cl.contains(mode)||cl.contains(other)){cl.remove(other);cl.add(mode);}window.dispatchEvent(new CustomEvent('themechange',{detail:{themeMode:mode,cssVariables:vars}}));});})();</script></body></html>
