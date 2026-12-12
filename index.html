@@ -633,6 +633,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       prScope: 'phase2026',
       workoutSearch: '',
       workoutTypeFilter: 'Alle',
+      workoutChartMetric: 'vol', // 'vol' | 'density' | 'sets' | 'reps' | 'avgLoad' | 'dur'
+      workoutGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
       workoutLimit: 30
     };
 
@@ -1336,6 +1338,133 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           ${avgSvg}
           ${points.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />` : ''}
           ${wkMarksSvg}
+          ${dotsSvg}
+        </svg>
+      `;
+    }
+
+    function renderWorkoutComparisonChart(container, seriesList, opts) {
+      // seriesList: [{ name, color, points: [{ xVal, xLabel, fullLabel, y, workoutId, subLines }] }]
+      const width = Math.max(container.clientWidth || 640, 320);
+      const height = opts.height || 292;
+      const activeSeries = (seriesList || []).filter(s => s.points && s.points.length);
+      const allPts = activeSeries.flatMap(s => s.points);
+      if (!allPts.length) {
+        container.innerHTML = `<div class="py-12 text-center text-xs text-[var(--muted-foreground)]">Keine Trainingsdaten im gewählten Zeitraum.</div>`;
+        return;
+      }
+
+      const decimals = opts.decimals ?? 0;
+      const unit = opts.unit || '';
+      const showLabels = allPts.length <= 16 && (activeSeries.length === 1 || allPts.length <= 12);
+      const pad = { top: showLabels ? 30 : 20, right: showLabels ? 38 : 24, bottom: 36, left: 60 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const ys = allPts.map(p => p.y);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      const spanY = maxY - minY || (Math.abs(maxY) * 0.15 || 1);
+      const yLoRaw = opts.minZero ? 0 : Math.max(0, minY - spanY * 0.16);
+      const yT = niceTicks(yLoRaw, maxY + spanY * 0.14, 4);
+      const yFor = (v) => pad.top + plotH - ((v - yT.lo) / (yT.hi - yT.lo)) * plotH;
+
+      const xs = allPts.map(p => p.xVal);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const spanX = maxX - minX;
+      const uniqueXs = Array.from(new Set(xs)).sort((a, b) => a - b);
+      const sideInset = uniqueXs.length <= 4 ? Math.min(plotW * 0.12, 64) : 10;
+      const effW = Math.max(plotW - sideInset * 2, 10);
+      const xFor = (xv) => spanX === 0
+        ? pad.left + plotW / 2
+        : pad.left + sideInset + ((xv - minX) / spanX) * effW;
+
+      const fmtYAxis = (v) => {
+        if (Math.abs(v) >= 10000) return `${fmtVar(v / 1000, v % 1000 === 0 ? 0 : 1)}k`;
+        return fmtVar(v, decimals);
+      };
+
+      const gridSvg = yT.ticks.map(t => {
+        const yy = yFor(t);
+        return `
+          <line x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" stroke="var(--border)" stroke-dasharray="2 3" opacity="0.7" />
+          <text x="${pad.left - 8}" y="${yy + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)" class="num">${fmtYAxis(t)}</text>
+        `;
+      }).join('');
+
+      // X-axis tick labels (prevent collision by minimum pixel spacing)
+      const labelByX = new Map();
+      for (const p of allPts) {
+        if (!labelByX.has(p.xVal)) labelByX.set(p.xVal, p.xLabel);
+      }
+      const minGapPx = width < 480 ? 74 : 64;
+      let lastLabelX = -Infinity;
+      let xTicksSvg = '';
+      uniqueXs.forEach((xv, idx) => {
+        const xx = xFor(xv);
+        const isLast = idx === uniqueXs.length - 1;
+        if (xx - lastLabelX >= minGapPx || (isLast && xx - lastLabelX >= minGapPx * 0.7)) {
+          xTicksSvg += `<text x="${xx.toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)" class="num">${esc(labelByX.get(xv) || '')}</text>`;
+          lastLabelX = xx;
+        }
+      });
+
+      const gradId = 'wkCompGrad' + Math.random().toString(36).slice(2, 7);
+      let singleAreaSvg = '';
+      if (activeSeries.length === 1 && activeSeries[0].points.length > 1) {
+        const s0 = activeSeries[0];
+        const baseY = (pad.top + plotH).toFixed(1);
+        const polyPts = s0.points.map(p => `${xFor(p.xVal).toFixed(1)},${yFor(p.y).toFixed(1)}`).join(' ');
+        const areaPts = `${xFor(s0.points[0].xVal).toFixed(1)},${baseY} ${polyPts} ${xFor(s0.points[s0.points.length - 1].xVal).toFixed(1)},${baseY}`;
+        singleAreaSvg = `
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${s0.color}" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="${s0.color}" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points="${areaPts}" fill="url(#${gradId})" />
+        `;
+      }
+
+      let linesSvg = '';
+      let dotsSvg = '';
+      const showAllDots = allPts.length <= 70;
+
+      for (const s of activeSeries) {
+        if (s.points.length > 1) {
+          const linePts = s.points.map(p => `${xFor(p.xVal).toFixed(1)},${yFor(p.y).toFixed(1)}`).join(' ');
+          linesSvg += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />`;
+        }
+        for (const p of s.points) {
+          const xx = xFor(p.xVal);
+          const yy = yFor(p.y);
+          const clickAttr = p.workoutId ? `data-workout-click="${p.workoutId}"` : '';
+          const tip = esc(`
+            <div class="font-semibold mb-1 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full inline-block" style="background:${s.color}"></span>
+              <span>${esc(p.fullLabel)}</span>
+            </div>
+            <div class="font-medium num text-[var(--foreground)]">${fmtVar(p.y, decimals)} ${esc(unit)}</div>
+            ${(p.subLines || []).map(l => `<div class="text-[var(--muted-foreground)] mt-0.5 num">${esc(l)}</div>`).join('')}
+            ${p.workoutId ? `<div class="text-[var(--link)] mt-1">Klicken für Workout-Details →</div>` : ''}
+          `);
+          const lblTxt = Math.abs(p.y) >= 10000 ? `${fmtVar(p.y / 1000, 1)}k` : fmtVar(p.y, decimals);
+          dotsSvg += `
+            ${showLabels ? `<text x="${xx.toFixed(1)}" y="${(yy - 10).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--foreground)" class="num font-medium">${lblTxt}</text>` : ''}
+            ${showAllDots ? `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="${showLabels ? 4.8 : 3.8}" fill="var(--card)" stroke="${s.color}" stroke-width="2.4" />` : ''}
+            <circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="${showAllDots ? 14 : 8}" fill="transparent" ${clickAttr} data-tip="${tip}" class="cursor-pointer" />
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block w-full overflow-visible">
+          ${singleAreaSvg}
+          ${gridSvg}
+          ${xTicksSvg}
+          ${linesSvg}
           ${dotsSvg}
         </svg>
       `;
@@ -2397,12 +2526,15 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const main = document.getElementById('app-main');
       const { bounds, workouts } = getFilteredData();
 
-      // Muscle group set breakdown
+      // Muscle group set breakdown & split counts
       const muscleSets = Object.fromEntries(MUSCLE_ORDER.map(m => [m, 0]));
       const muscleVol = Object.fromEntries(MUSCLE_ORDER.map(m => [m, 0]));
       const splitCounts = new Map();
+      const bySplit = new Map();
       for (const wk of workouts) {
         splitCounts.set(wk.name, (splitCounts.get(wk.name) || 0) + 1);
+        if (!bySplit.has(wk.name)) bySplit.set(wk.name, []);
+        bySplit.get(wk.name).push(wk);
         for (const ex of wk.exercises) {
           muscleSets[ex.muscle] = (muscleSets[ex.muscle] || 0) + ex.sets.length;
           muscleVol[ex.muscle] = (muscleVol[ex.muscle] || 0) + ex.vol;
@@ -2413,7 +2545,58 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         ? Math.max((isoToDayNum(workouts[workouts.length - 1].d) - isoToDayNum(workouts[0].d) + 1) / 7, 1)
         : 1;
       const maxMuscleSets = Math.max(...Object.values(muscleSets), 1);
-      const topSplits = Array.from(splitCounts.entries()).sort((a, b) => b[1] - a[1]);
+      const topSplits = Array.from(splitCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+      // Reset stale split filter when range changes
+      if (state.workoutTypeFilter !== 'Alle' && !splitCounts.has(state.workoutTypeFilter)) {
+        state.workoutTypeFilter = 'Alle';
+      }
+
+      const SPLIT_PALETTE = ['var(--chart-1)', 'var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+      const splitColorMap = new Map();
+      topSplits.forEach(([name], idx) => {
+        splitColorMap.set(name, SPLIT_PALETTE[idx % SPLIT_PALETTE.length]);
+      });
+
+      const wkMetrics = {
+        vol:     { label: 'Gesamtvolumen', unit: 'kg', dec: 0, get: w => w.totalVol },
+        density: { label: 'Dichte', unit: 'kg/min', dec: 0, get: w => w.dur > 0 ? w.totalVol / w.dur : 0 },
+        sets:    { label: 'Sätze', unit: 'Sätze', dec: 0, get: w => w.totalSets },
+        reps:    { label: 'Wiederholungen', unit: 'Wdh.', dec: 0, get: w => w.totalReps },
+        avgLoad: { label: 'Ø Gewicht / Wdh.', unit: 'kg', dec: 1, get: w => w.totalReps > 0 ? w.totalVol / w.totalReps : 0 },
+        dur:     { label: 'Dauer', unit: 'min', dec: 0, get: w => w.dur }
+      };
+      const mc = wkMetrics[state.workoutChartMetric] || wkMetrics.vol;
+
+      // Per-session delta vs previous workout of same split (for log & tooltips)
+      const prevSameSplitById = new Map();
+      for (const [, list] of bySplit.entries()) {
+        for (let i = 1; i < list.length; i++) {
+          prevSameSplitById.set(list[i].id, list[i - 1]);
+        }
+      }
+
+      // Top splits for comparison cards & chart (up to 4 cards, up to 5 chart lines)
+      const compareSplits = topSplits.slice(0, 5).map(([name]) => name);
+      const cardSplits = topSplits.slice(0, 4).map(([name, count]) => {
+        const list = bySplit.get(name) || [];
+        const vals = list.map(mc.get);
+        const firstVal = vals.length ? vals[0] : 0;
+        const lastVal = vals.length ? vals[vals.length - 1] : 0;
+        const bestVal = vals.length ? Math.max(...vals) : 0;
+        const avgVal = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+        const deltaAbs = list.length >= 2 ? lastVal - firstVal : null;
+        const deltaPct = (list.length >= 2 && firstVal > 0) ? ((lastVal - firstVal) / firstVal) * 100 : null;
+        const avgDur = list.length ? list.reduce((a, b) => a + b.dur, 0) / list.length : 0;
+        const avgVol = list.length ? list.reduce((a, b) => a + b.totalVol, 0) / list.length : 0;
+        const lastDate = list.length ? list[list.length - 1].d : null;
+        const firstDate = list.length ? list[0].d : null;
+        return { name, count, color: splitColorMap.get(name), firstVal, lastVal, bestVal, avgVal, deltaAbs, deltaPct, avgDur, avgVol, lastDate, firstDate };
+      });
+      const cardGridCols = cardSplits.length <= 1 ? 'grid-cols-1'
+        : cardSplits.length === 2 ? 'grid-cols-1 sm:grid-cols-2'
+        : cardSplits.length === 3 ? 'grid-cols-1 sm:grid-cols-3'
+        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4';
 
       // Filterable workout log
       const q = state.workoutSearch.trim().toLowerCase();
@@ -2424,7 +2607,112 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       });
       const shownLog = filteredLog.slice(0, state.workoutLimit);
 
+      const granSubText = state.workoutGranularity === 'daily'
+        ? `${mc.label} je Einheit · Klick auf einen Punkt öffnet das Workout`
+        : `${state.workoutGranularity === 'weekly' ? 'Wöchentlicher' : 'Monatlicher'} Ø ${mc.label} je Einheit`;
+
       main.innerHTML = `
+        ${cardSplits.length ? `
+        <!-- Split Progression Comparison Cards -->
+        <section class="grid ${cardGridCols} gap-3">
+          ${cardSplits.map(c => {
+            const active = state.workoutTypeFilter === c.name;
+            const trendColor = c.deltaPct === null ? 'text-[var(--muted-foreground)]'
+              : c.deltaPct > 0 ? 'text-[var(--success)]'
+              : c.deltaPct < 0 ? 'text-[var(--warning)]'
+              : 'text-[var(--muted-foreground)]';
+            return `
+              <button type="button" data-split-filter="${esc(c.name)}"
+                class="rounded-xl bg-[var(--card)] border p-4 text-left card-hover cursor-pointer transition ${active ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'border-[var(--border)]'}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.color}"></span>
+                    <span class="text-sm font-semibold text-[var(--foreground)] truncate">${esc(c.name)}</span>
+                  </span>
+                  <span class="text-xs px-2 py-0.5 rounded-md bg-[var(--content)] text-[var(--muted-foreground)] num shrink-0">
+                    ${c.count}×${active ? ' · Aktiv' : ''}
+                  </span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 mt-2">
+                  <div class="text-xl sm:text-2xl font-semibold num">
+                    ${fmtVar(c.lastVal, mc.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${mc.unit}</span>
+                  </div>
+                  ${c.deltaPct !== null ? `
+                    <span class="text-xs font-semibold num ${trendColor}">
+                      ${fmtSigned(c.deltaPct, 1)} %
+                    </span>
+                  ` : `<span class="text-xs text-[var(--muted-foreground)]">1 Einheit</span>`}
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-1.5 num">
+                  ${c.deltaAbs !== null
+                    ? `Δ seit ${fmtShortDate(c.firstDate)}: ${fmtSigned(c.deltaAbs, mc.dec, mc.unit)}`
+                    : `Letztes Training: ${c.lastDate ? fmtDateDE(c.lastDate) : '–'}`}
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 num">
+                  Ø ${fmtVar(c.avgVal, mc.dec)} ${mc.unit} · Best ${fmtVar(c.bestVal, mc.dec)} ${mc.unit} · Ø ${Math.round(c.avgDur)} min
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </section>
+        ` : ''}
+
+        <!-- Workout Progression Over Time Chart (GK A / GK B Comparison) -->
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">
+                ${state.workoutTypeFilter === 'Alle'
+                  ? 'Trainingsfortschritt im Zeitverlauf'
+                  : `Trainingsfortschritt: ${esc(state.workoutTypeFilter)}`}
+              </h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${granSubText} (${bounds.label})</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${granularityToggleHtml('wk-gran', state.workoutGranularity)}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button type="button" data-split-pick="Alle" data-active="${state.workoutTypeFilter === 'Alle'}"
+                class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">
+                Alle vergleichen
+              </button>
+              ${compareSplits.map(name => `
+                <button type="button" data-split-pick="${esc(name)}" data-active="${state.workoutTypeFilter === name}"
+                  class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full inline-block" style="background:${splitColorMap.get(name)}"></span>
+                  ${esc(name)}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${Object.entries(wkMetrics).map(([k, cfg]) => `
+                <button type="button" data-wk-metric="${k}" data-active="${state.workoutChartMetric === k}"
+                  class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">
+                  ${cfg.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="wk-progress-chart" class="w-full"></div>
+
+          ${compareSplits.length ? `
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+              ${(state.workoutTypeFilter === 'Alle' ? compareSplits : [state.workoutTypeFilter]).map(name => `
+                <span class="flex items-center gap-1.5">
+                  <span class="w-3 h-0.5 inline-block" style="background:${splitColorMap.get(name) || 'var(--chart-1)'}"></span>
+                  ${esc(name)} (${(bySplit.get(name) || []).length}×)
+                </span>
+              `).join('')}
+              ${state.workoutTypeFilter === 'Alle' && topSplits.length > 5 ? `<span>Top 5 Splits im Zeitraum</span>` : ''}
+            </div>
+          ` : ''}
+        </section>
+
         <!-- Muscle Group Balance & Split Breakdown -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-7 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
@@ -2465,15 +2753,19 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               ${topSplits.slice(0, 8).map(([name, cnt]) => {
                 const pct = workouts.length ? (cnt / workouts.length) * 100 : 0;
                 const active = state.workoutTypeFilter === name;
+                const col = splitColorMap.get(name) || 'var(--primary)';
                 return `
                   <button type="button" data-split-filter="${esc(name)}"
                     class="w-full text-left p-2 rounded-lg border transition cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-transparent hover:bg-[var(--content)]'}">
                     <div class="flex items-center justify-between text-xs">
-                      <span class="font-medium truncate">${esc(name)}</span>
+                      <span class="font-medium truncate flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${col}"></span>
+                        <span class="truncate">${esc(name)}</span>
+                      </span>
                       <span class="num text-[var(--muted-foreground)]">${cnt}× (${fmt1.format(pct)} %)</span>
                     </div>
                     <div class="h-1.5 w-full rounded-full bg-[var(--content)] mt-1.5 overflow-hidden">
-                      <div class="h-full rounded-full bg-[var(--primary)] opacity-80" style="width:${pct.toFixed(1)}%"></div>
+                      <div class="h-full rounded-full opacity-85" style="width:${pct.toFixed(1)}%;background:${col}"></div>
                     </div>
                   </button>
                 `;
@@ -2501,25 +2793,35 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           </div>
 
           <div class="divide-y divide-[var(--border)]">
-            ${shownLog.length ? shownLog.map(wk => `
-              <button type="button" data-workout-click="${wk.id}"
-                class="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--content)] transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-sm font-semibold text-[var(--foreground)]">${esc(wk.name)}</span>
-                    <span class="text-xs text-[var(--muted-foreground)] num">${fmtWeekdayDate(wk.d)} · ${wk.dt.slice(11, 16)}</span>
+            ${shownLog.length ? shownLog.map(wk => {
+              const prevSame = prevSameSplitById.get(wk.id);
+              const dVol = prevSame ? wk.totalVol - prevSame.totalVol : null;
+              const col = splitColorMap.get(wk.name) || 'var(--primary)';
+              return `
+                <button type="button" data-workout-click="${wk.id}"
+                  class="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-[var(--content)] transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${col}"></span>
+                      <span class="text-sm font-semibold text-[var(--foreground)]">${esc(wk.name)}</span>
+                      <span class="text-xs text-[var(--muted-foreground)] num">${fmtWeekdayDate(wk.d)} · ${wk.dt.slice(11, 16)}</span>
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-1 truncate">
+                      ${wk.exercises.map(e => esc(e.name)).join(' · ')}
+                    </div>
                   </div>
-                  <div class="text-xs text-[var(--muted-foreground)] mt-1 truncate">
-                    ${wk.exercises.map(e => esc(e.name)).join(' · ')}
+                  <div class="flex items-center gap-4 text-xs num shrink-0">
+                    <div><span class="text-[var(--muted-foreground)]">Dauer</span> <strong class="text-[var(--foreground)]">${wk.dur} min</strong></div>
+                    <div><span class="text-[var(--muted-foreground)]">Sätze</span> <strong class="text-[var(--foreground)]">${wk.totalSets}</strong></div>
+                    <div>
+                      <span class="text-[var(--muted-foreground)]">Vol.</span>
+                      <strong class="text-[var(--foreground)]">${fmtInt.format(Math.round(wk.totalVol))} kg</strong>
+                      ${dVol !== null ? `<span class="ml-1 ${dVol > 0 ? 'text-[var(--success)]' : dVol < 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">(${fmtSigned(dVol, 0)})</span>` : ''}
+                    </div>
                   </div>
-                </div>
-                <div class="flex items-center gap-4 text-xs num shrink-0">
-                  <div><span class="text-[var(--muted-foreground)]">Dauer</span> <strong class="text-[var(--foreground)]">${wk.dur} min</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Sätze</span> <strong class="text-[var(--foreground)]">${wk.totalSets}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Vol.</span> <strong class="text-[var(--foreground)]">${fmtInt.format(Math.round(wk.totalVol))} kg</strong></div>
-                </div>
-              </button>
-            `).join('') : `<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Keine passenden Workouts gefunden.</div>`}
+                </button>
+              `;
+            }).join('') : `<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">Keine passenden Workouts gefunden.</div>`}
           </div>
 
           ${filteredLog.length > state.workoutLimit ? `
@@ -2532,11 +2834,114 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         </section>
       `;
 
+      // Build series for workout comparison chart
+      const shownSplitNames = state.workoutTypeFilter === 'Alle' ? compareSplits : [state.workoutTypeFilter];
+      let seriesList = [];
+      if (state.workoutGranularity === 'daily') {
+        const multiYear = workouts.length > 1 && workouts[0].d.slice(0, 4) !== workouts[workouts.length - 1].d.slice(0, 4);
+        seriesList = shownSplitNames.map(name => {
+          const list = bySplit.get(name) || [];
+          return {
+            name,
+            color: splitColorMap.get(name) || 'var(--chart-1)',
+            points: list.map((wk, idx) => {
+              const val = mc.get(wk);
+              const prev = idx > 0 ? list[idx - 1] : null;
+              const prevVal = prev ? mc.get(prev) : null;
+              const dv = prevVal !== null ? val - prevVal : null;
+              const dpct = (prevVal !== null && prevVal > 0) ? (dv / prevVal) * 100 : null;
+              const dens = wk.dur > 0 ? wk.totalVol / wk.dur : 0;
+              return {
+                xVal: isoToDayNum(wk.d),
+                xLabel: multiYear ? `${wk.d.slice(5, 7)}/${wk.d.slice(2, 4)}` : fmtShortDate(wk.d),
+                fullLabel: `${wk.name} · ${fmtWeekdayDate(wk.d)}`,
+                y: val,
+                workoutId: wk.id,
+                subLines: [
+                  dv !== null ? `Δ zum letzten ${wk.name}: ${fmtSigned(dv, mc.dec, mc.unit)}${dpct !== null ? ` (${fmtSigned(dpct, 1)} %)` : ''}` : `Erstes ${wk.name} im Zeitraum`,
+                  `Volumen: ${fmtInt.format(Math.round(wk.totalVol))} kg · Dichte: ${fmtInt.format(Math.round(dens))} kg/min`,
+                  `${wk.totalSets} Sätze · ${wk.totalReps} Wdh. · ${wk.dur} min`
+                ]
+              };
+            })
+          };
+        });
+      } else {
+        const allBucketsSet = new Set();
+        shownSplitNames.forEach(name => {
+          (bySplit.get(name) || []).forEach(wk => allBucketsSet.add(getBucketKey(wk.d, state.workoutGranularity)));
+        });
+        const allBuckets = Array.from(allBucketsSet).sort();
+        const bucketIndex = new Map(allBuckets.map((k, i) => [k, i]));
+        const multiYear = allBuckets.length > 1 && allBuckets[0].slice(0, 4) !== allBuckets[allBuckets.length - 1].slice(0, 4);
+        const prevWord = state.workoutGranularity === 'weekly' ? 'Vorwoche' : 'Vormonat';
+
+        seriesList = shownSplitNames.map(name => {
+          const list = bySplit.get(name) || [];
+          const groups = new Map();
+          for (const wk of list) {
+            const bk = getBucketKey(wk.d, state.workoutGranularity);
+            if (!groups.has(bk)) groups.set(bk, []);
+            groups.get(bk).push(wk);
+          }
+          const entries = Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+          return {
+            name,
+            color: splitColorMap.get(name) || 'var(--chart-1)',
+            points: entries.map(([bk, items], idx) => {
+              const vals = items.map(mc.get);
+              const avgY = vals.reduce((a, b) => a + b, 0) / vals.length;
+              const sumVol = items.reduce((a, b) => a + b.totalVol, 0);
+              const prevEntry = idx > 0 ? entries[idx - 1] : null;
+              const prevAvg = prevEntry ? prevEntry[1].map(mc.get).reduce((a, b) => a + b, 0) / prevEntry[1].length : null;
+              const dv = prevAvg !== null ? avgY - prevAvg : null;
+              return {
+                xVal: bucketIndex.get(bk),
+                xLabel: fmtBucketShort(bk, state.workoutGranularity, multiYear),
+                fullLabel: `${name} · ${fmtBucketFull(bk, state.workoutGranularity)} (${items.length}×)`,
+                y: avgY,
+                workoutId: items.length === 1 ? items[0].id : null,
+                subLines: [
+                  dv !== null ? `Δ zur ${prevWord}: ${fmtSigned(dv, mc.dec, mc.unit)}` : `${items.length} ${items.length === 1 ? 'Einheit' : 'Einheiten'}`,
+                  items.length > 1 ? `Spanne: ${fmtVar(Math.min(...vals), mc.dec)}–${fmtVar(Math.max(...vals), mc.dec)} ${mc.unit}` : '',
+                  `Gesamtvolumen im Zeitraum: ${fmtInt.format(Math.round(sumVol))} kg`
+                ].filter(Boolean)
+              };
+            })
+          };
+        });
+      }
+
+      renderWorkoutComparisonChart(document.getElementById('wk-progress-chart'), seriesList, {
+        decimals: mc.dec,
+        unit: mc.unit,
+        minZero: false
+      });
+
       main.querySelectorAll('[data-split-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
           const val = btn.dataset.splitFilter;
           state.workoutTypeFilter = state.workoutTypeFilter === val ? 'Alle' : val;
           state.workoutLimit = 30;
+          renderWorkouts();
+        });
+      });
+      main.querySelectorAll('[data-split-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.workoutTypeFilter = btn.dataset.splitPick;
+          state.workoutLimit = 30;
+          renderWorkouts();
+        });
+      });
+      main.querySelectorAll('[data-wk-metric]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.workoutChartMetric = btn.dataset.wkMetric;
+          renderWorkouts();
+        });
+      });
+      main.querySelectorAll('[data-wk-gran]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.workoutGranularity = btn.dataset.wkGran;
           renderWorkouts();
         });
       });
@@ -3434,9 +3839,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     });
     document.getElementById('range-select').addEventListener('change', (e) => {
       state.range = e.target.value;
-      if (state.range === 'phase2026') state.overviewGranularity = 'daily';
-      else if (state.range === 'all') state.overviewGranularity = 'monthly';
-      else state.overviewGranularity = 'weekly';
+      if (state.range === 'phase2026') {
+        state.overviewGranularity = 'daily';
+        state.workoutGranularity = 'daily';
+      } else if (state.range === 'all') {
+        state.overviewGranularity = 'monthly';
+        state.workoutGranularity = 'monthly';
+      } else {
+        state.overviewGranularity = 'weekly';
+        state.workoutGranularity = state.range === '90d' ? 'daily' : 'weekly';
+      }
       renderCurrentTab();
     });
 
@@ -4068,9 +4480,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             var IS_MAC = true;
             var SHIFTED_SYMBOL_TO_KEY = {"!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",":":";","\"":"'","\u003c":",",">":".","?":"/","~":"`"};
             var LOWER_CODE_TO_KEY = {"comma":",","period":".","slash":"/","semicolon":";","quote":"'","bracketleft":"[","bracketright":"]","backslash":"\\","minus":"-","equal":"=","backquote":"`"};
-            var findTextAnchorOffsets = (function(a,b,c){function e(q){return q===32||q>=9&&q<=13||q===160}function f(q){var r="",t=!1;for(let u=0;u<q.length;u++)e(q.charCodeAt(u))?(t||(r+=" "),t=!0):(r+=q[u],t=!1);return r}function g(q,r,t,u){if(!r)return-1;for(var v=Math.min(t.length,c)+Math.min(u.length,c),x=-1,y=-1,C=0;C<=q.length-r.length;){C=q.indexOf(r,C);if(C===-1)break;let E=0;for(var D=Math.min(t.length,C,c);E<D&&q.charCodeAt(C-1-E)===t.charCodeAt(t.length-1-E);)E++;D=C+r.length;let F=Math.min(u.length,q.length-D,c),G=0;for(;G<
-F&&q.charCodeAt(D+G)===u.charCodeAt(G);)G++;E+=G;if(E>y&&(y=E,x=C,E===v))break;C+=1}return x}function k(){if(l)return l;var q="",r=[],t=[];for(let u=0;u<a.length;u++){if(e(a.charCodeAt(u))){if(q.length>0&&q.charCodeAt(q.length-1)===32){t[t.length-1]=u;continue}q+=" "}else q+=a[u];r.push(u);t.push(u)}return l={text:q,start:r,end:t}}var l=null,m=[];for(let q=0;q<b.length;q++){var n=b[q],p=g(a,n.text,n.beforeText,n.afterText);if(p!==-1){m.push({start:p,end:p+n.text.length});continue}p=k();let r=f(n.text),
-t=f(n.beforeText);n=f(n.afterText);let u=g(p.text,r,t,n);u===-1&&r.trim()&&r.trim()!==r&&(r=r.trim(),u=g(p.text,r,t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m});
+            var findTextAnchorOffsets = (function(a,b,c){function e(q){return q===32||q>=9&&q<=13||q===160}function f(q){var r="",t=!1;for(let u=0;u<q.length;u++)e(q.charCodeAt(u))?(t||(r+=" "),t=!0):(r+=q[u],t=!1);return r}function h(q,r,t,u){if(!r)return-1;for(var v=Math.min(t.length,c)+Math.min(u.length,c),w=-1,y=-1,A=0;A<=q.length-r.length;){A=q.indexOf(r,A);if(A===-1)break;let F=0;for(var D=Math.min(t.length,A,c);F<D&&q.charCodeAt(A-1-F)===t.charCodeAt(t.length-1-F);)F++;D=A+r.length;let E=Math.min(u.length,q.length-D,c),G=0;for(;G<
+E&&q.charCodeAt(D+G)===u.charCodeAt(G);)G++;F+=G;if(F>y&&(y=F,w=A,F===v))break;A+=1}return w}function k(){if(l)return l;var q="",r=[],t=[];for(let u=0;u<a.length;u++){if(e(a.charCodeAt(u))){if(q.length>0&&q.charCodeAt(q.length-1)===32){t[t.length-1]=u;continue}q+=" "}else q+=a[u];r.push(u);t.push(u)}return l={text:q,start:r,end:t}}var l=null,m=[];for(let q=0;q<b.length;q++){var n=b[q],p=h(a,n.text,n.beforeText,n.afterText);if(p!==-1){m.push({start:p,end:p+n.text.length});continue}p=k();let r=f(n.text),
+t=f(n.beforeText);n=f(n.afterText);let u=h(p.text,r,t,n);u===-1&&r.trim()&&r.trim()!==r&&(r=r.trim(),u=h(p.text,r,t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m});
             var anchors = [];
             var lastAnchorsJson = '';
             var anchorTimer;
