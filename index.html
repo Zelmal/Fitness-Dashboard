@@ -76,7 +76,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
 
   <!-- Global floating tooltip -->
-  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></div>
+  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 546.062px; top: 444.656px;"></div>
 
   <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
@@ -168,8 +168,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     <div class="w-full max-w-lg rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
         <div>
-          <h2 class="text-base font-semibold text-[var(--foreground)]">Neue CSV-Daten importieren</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">RENPHO, Strong, Apple Health &amp; Bauchumfang automatisch erkennen</p>
+          <h2 class="text-base font-semibold text-[var(--foreground)]">Daten importieren (CSV / Apple Health ZIP)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">RENPHO, Strong, Bauchumfang &amp; Apple Health (export.zip / .xml / .csv)</p>
         </div>
         <button id="im-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
           Schließen
@@ -194,9 +194,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         </div>
 
         <div id="dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--content)] p-6 text-center transition cursor-pointer hover:border-[var(--primary)]">
-          <p class="text-sm font-medium text-[var(--foreground)]">CSV-Dateien hierher ziehen oder klicken</p>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Apple Health &amp; Bauchumfang (.csv / .txt) — auch gleichzeitig</p>
-          <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" multiple="" class="hidden">
+          <p class="text-sm font-medium text-[var(--foreground)]">CSV-, XML- oder ZIP-Dateien hierher ziehen oder klicken</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Bauchumfang (.csv) &amp; Apple Health (export.zip / export.xml) — auch große Archive</p>
+          <input id="csv-file-input" type="file" accept=".csv,.txt,.zip,.xml,text/csv,text/plain,application/zip,application/x-zip-compressed,text/xml,application/xml" multiple="" class="hidden">
         </div>
 
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -507,20 +507,26 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     const HEALTH_METRICS = {
       steps:       { label: 'Schritte', unit: 'Schritte', dec: 0, color: 'var(--chart-3)', isDailySum: true, goal: 8000 },
       activeKcal:  { label: 'Aktive Energie', unit: 'kcal', dec: 0, color: 'var(--chart-4)', isDailySum: true },
-      rhr:         { label: 'Ruhepuls', unit: 'bpm', dec: 0, color: 'var(--chart-1)', isDailySum: false },
+      basalKcal:   { label: 'Ruheenergie', unit: 'kcal', dec: 0, color: 'var(--chart-6)', isDailySum: true },
+      totalKcal:   { label: 'Gesamtenergie', unit: 'kcal', dec: 0, color: 'var(--chart-1)', isDailySum: true },
+      sleep:       { label: 'Schlaf (Total)', unit: 'Std.', dec: 1, color: 'var(--chart-5)', isDailySum: false, goal: 7.5 },
+      sleepAwake:  { label: 'Schlaf (Wach)', unit: 'min', dec: 0, color: 'var(--chart-4)', isDailySum: false, lowerIsBetter: true },
+      rhr:         { label: 'Ruhepuls', unit: 'bpm', dec: 0, color: 'var(--chart-1)', isDailySum: false, lowerIsBetter: true },
       hrv:         { label: 'HRV', unit: 'ms', dec: 0, color: 'var(--chart-2)', isDailySum: false },
-      sleep:       { label: 'Schlaf', unit: 'Std.', dec: 1, color: 'var(--chart-5)', isDailySum: false },
-      exerciseMin: { label: 'Trainingsmin.', unit: 'min', dec: 0, color: 'var(--chart-6)', isDailySum: true },
-      vo2:         { label: 'VO₂max', unit: 'ml/kg', dec: 1, color: 'var(--chart-2)', isDailySum: false }
+      vo2:         { label: 'VO₂max', unit: 'ml/kg·min', dec: 1, color: 'var(--chart-2)', isDailySum: false },
+      exerciseMin: { label: 'Trainingsmin.', unit: 'min', dec: 0, color: 'var(--chart-6)', isDailySum: true }
     };
 
     function normalizeHealthKey(rawType) {
       const t = String(rawType || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
-      if (/^(schritte|steps|stepcount)$/.test(t)) return 'steps';
+      if (/^(schritte|schrittzählung|schrittzaehlung|steps|stepcount)$/.test(t)) return 'steps';
       if (/^(aktiveenergie|activeenergy|aktivkalorien|kalorien|kcal|activekcal|activecalories)$/.test(t)) return 'activeKcal';
+      if (/^(ruheenergie|basalenergy|grundumsatz|restingenergy|basalkcal|ruhekalorien|ruheeintraege|ruheeinträge)$/.test(t)) return 'basalKcal';
+      if (/^(gesamtenergie|totalenergy|totalkcal)$/.test(t)) return 'totalKcal';
+      if (/^(schlafwach|wachzeit|sleepawake|awake|schlafanalysewach)$/.test(t)) return 'sleepAwake';
+      if (/^(schlaf|schlafdauer|schlafanalyse|schlaftotal|sleep|sleephours|sleeptotal)$/.test(t)) return 'sleep';
       if (/^(ruhepuls|ruheherzfrequenz|restingheartrate|rhr)$/.test(t)) return 'rhr';
       if (/^(hrv|herzfrequenzvariabilit)/.test(t)) return 'hrv';
-      if (/^(schlaf|schlafdauer|sleep|sleephours)$/.test(t)) return 'sleep';
       if (/^(trainingsmin|trainingszeit|exercisemin|appleexercisetime)/.test(t)) return 'exerciseMin';
       if (/^(vo2|vo2max)/.test(t)) return 'vo2';
       return null;
@@ -625,6 +631,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       healthMetric: 'steps',
       healthGranularity: 'daily',
       healthShowAvg: true,
+      healthTableLimit: 60,
       selectedExercise: 'Leg Press',
       exerciseMetric: 'e1rm', // 'e1rm' | 'maxW' | 'vol' | 'reps'
       exerciseScope: 'phase2026', // 'phase2026' | 'all'
@@ -3035,18 +3042,28 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <section class="max-w-xl mx-auto my-4 rounded-xl bg-[var(--card)] border border-[var(--border)] p-6 space-y-3 text-center">
             <h2 class="text-base font-semibold text-[var(--foreground)]">Noch keine Apple-Health-Daten geladen</h2>
             <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              Lege deine <code class="px-1 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">apple_health.csv</code> über deinen iPhone-Kurzbefehl in <code>iCloud Drive/Fitness</code> ab und klicke oben auf <strong>Sync</strong> oder <strong>CSV importieren</strong>.
+              Lege deine Apple-Health-<code class="px-1 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">export.zip</code> (oder <code>apple_health.csv</code>) in <code>iCloud Drive/Fitness</code> ab und klicke oben auf <strong>Sync</strong> — oder wähle die ZIP-Datei direkt hier aus.
+            </p>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Ausgelesen werden: <strong>Schritte</strong>, <strong>Aktive Energie &amp; Ruheenergie</strong>, <strong>Schlaf (Total &amp; Wach)</strong>, <strong>Ruhepuls</strong>, <strong>HRV</strong> und <strong>VO₂max</strong> — zu 100 % lokal per Streaming (auch für sehr große Archive).
             </p>
             <div class="pt-1">
               <button id="health-empty-import" type="button"
                 class="text-xs font-medium px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
-                Apple Health CSV importieren
+                Apple Health ZIP / CSV importieren
               </button>
             </div>
           </section>
         `;
         document.getElementById('health-empty-import')?.addEventListener('click', openImportModal);
         return;
+      }
+
+      // Ensure derived totalKcal is populated whenever both activeKcal and basalKcal exist
+      for (const h of healthAll) {
+        if (h.activeKcal != null && h.basalKcal != null && h.totalKcal == null) {
+          h.totalKcal = Math.round(h.activeKcal + h.basalKcal);
+        }
       }
 
       // Discover which metrics exist in the dataset
@@ -3057,8 +3074,29 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const mKey = state.healthMetric;
       const m = HEALTH_METRICS[mKey] || HEALTH_METRICS.steps;
 
-      // Filter by global range if it contains data, otherwise show all health data
-      const filtered = getFilteredData().health.filter(h => h[mKey] != null);
+      const { bounds, health: rangeHealth } = getFilteredData();
+      const baseHealth = rangeHealth.length >= 2 ? rangeHealth : healthAll;
+
+      // Per-metric overview snapshot cards (clickable to switch active chart metric)
+      const metricCards = availableMetrics.map(k => {
+        const cfg = HEALTH_METRICS[k];
+        const ptsInRange = baseHealth.filter(h => h[k] != null);
+        const ptsAll = ptsInRange.length ? ptsInRange : healthAll.filter(h => h[k] != null);
+        const vs = ptsAll.map(h => h[k]);
+        const avg = vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+        const last = ptsAll.length ? ptsAll[ptsAll.length - 1] : null;
+        const l7 = ptsAll.slice(-7);
+        const p7 = ptsAll.slice(-14, -7);
+        const a7 = l7.length ? l7.reduce((a, b) => a + b[k], 0) / l7.length : null;
+        const pa7 = p7.length ? p7.reduce((a, b) => a + b[k], 0) / p7.length : null;
+        const d7 = (a7 !== null && pa7 !== null) ? a7 - pa7 : null;
+        const mainVal = k === 'vo2' && last ? last[k] : avg;
+        const mainPrefix = k === 'vo2' ? 'Aktuell' : 'Ø / Tag';
+        return { k, cfg, count: ptsAll.length, mainVal, mainPrefix, avg, last, d7 };
+      });
+
+      // Active metric series
+      const filtered = rangeHealth.filter(h => h[mKey] != null);
       const series = filtered.length >= 2 ? filtered : healthAll.filter(h => h[mKey] != null);
       const vals = series.map(h => h[mKey]);
       const avgVal = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
@@ -3074,36 +3112,78 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const avg7 = last7.length ? last7.reduce((a, b) => a + b[mKey], 0) / last7.length : null;
       const prevAvg7 = prev7.length ? prev7.reduce((a, b) => a + b[mKey], 0) / prev7.length : null;
       const delta7 = (avg7 !== null && prevAvg7 !== null) ? avg7 - prevAvg7 : null;
+      const delta7Good = delta7 !== null && (m.lowerIsBetter ? delta7 < 0 : delta7 > 0);
+      const delta7Warn = delta7 !== null && (m.lowerIsBetter ? delta7 > 0 : delta7 < 0);
 
       const scaleByDay = new Map(state.scale.map(s => [s.d, s]));
       const workoutByDay = new Map(state.workouts.map(w => [w.d, w]));
 
+      const allTableRows = [...baseHealth].reverse();
+      const shownTableRows = allTableRows.slice(0, state.healthTableLimit);
+
+      const fmtHealthUnit = (cfg) => cfg.unit === 'Schritte' ? '' : cfg.unit;
+      const fmtDeltaColor = (d, lowerIsBetter) => {
+        if (d === null || Math.abs(d) < 0.05) return 'text-[var(--muted-foreground)]';
+        return (lowerIsBetter ? d < 0 : d > 0) ? 'text-[var(--success)]' : 'text-[var(--warning)]';
+      };
+
       main.innerHTML = `
-        <!-- Health KPI Row -->
+        ${metricCards.length > 1 ? `
+        <!-- All Available Apple Health Metrics Overview -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
+          ${metricCards.map(c => {
+            const active = c.k === mKey;
+            const unitTxt = fmtHealthUnit(c.cfg);
+            return `
+              <button type="button" data-health-m="${c.k}"
+                class="rounded-xl bg-[var(--card)] border p-3.5 text-left card-hover cursor-pointer transition ${active ? 'border-[var(--primary)] ring-1 ring-[var(--primary)]' : 'border-[var(--border)]'}">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${c.cfg.color}"></span>
+                    <span class="truncate font-medium text-[var(--foreground)]">${c.cfg.label}</span>
+                  </span>
+                  <span class="text-xs text-[var(--muted-foreground)] shrink-0">${c.mainPrefix}</span>
+                </div>
+                <div class="text-lg sm:text-xl font-semibold num mt-1.5">
+                  ${c.mainVal !== null ? fmtVar(c.mainVal, c.cfg.dec) : '–'}
+                  ${unitTxt ? `<span class="text-xs font-normal text-[var(--muted-foreground)]">${unitTxt}</span>` : ''}
+                </div>
+                <div class="text-xs mt-1 num truncate ${c.d7 !== null ? fmtDeltaColor(c.d7, c.cfg.lowerIsBetter) : 'text-[var(--muted-foreground)]'}">
+                  ${c.d7 !== null
+                    ? `7T-Trend: ${fmtSigned(c.d7, c.cfg.dec)}${unitTxt ? ' ' + unitTxt : ''}`
+                    : (c.last ? `Stand ${fmtShortDate(c.last.d)} (${c.count}T)` : '–')}
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </section>
+        ` : ''}
+
+        <!-- Active Metric Detail KPI Row -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Ø ${m.label} / Tag</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(avgVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit === 'Schritte' ? '' : m.unit}</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(avgVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${fmtHealthUnit(m)}</span></div>
+            <div class="text-xs mt-1 num ${delta7Good ? 'text-[var(--success)]' : delta7Warn ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">
               Ø 7T: ${avg7 !== null ? fmtVar(avg7, m.dec) : '–'}${delta7 !== null ? ` (${fmtSigned(delta7, m.dec)})` : ''}
             </div>
           </div>
 
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">${m.isDailySum ? `Gesamt (${series.length} Tage)` : `Tiefstwert (${series.length} Tage)`}</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${m.isDailySum ? fmtInt.format(Math.round(sumVal)) : fmtVar(minVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit === 'Schritte' ? '' : m.unit}</span></div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${m.isDailySum ? fmtInt.format(Math.round(sumVal)) : fmtVar(minVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${fmtHealthUnit(m)}</span></div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${fmtShortDate(series[0]?.d)}–${fmtShortDate(series[series.length - 1]?.d)}</div>
           </div>
 
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
             <div class="text-xs text-[var(--muted-foreground)]">Höchstwert</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(maxVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${m.unit === 'Schritte' ? '' : m.unit}</span></div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtVar(maxVal, m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${fmtHealthUnit(m)}</span></div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${maxDay ? fmtDateDE(maxDay.d) : '–'}</div>
           </div>
 
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">${goalDays !== null ? `Tage ≥ ${fmtInt.format(m.goal)}` : 'Letzter Wert'}</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${goalDays !== null ? `${goalDays} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${series.length}</span>` : fmtVar(series[series.length - 1]?.[mKey], m.dec)}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${goalDays !== null ? `Tage ≥ ${fmtVar(m.goal, m.dec)} ${fmtHealthUnit(m)}` : 'Letzter Wert'}</div>
+            <div class="text-xl sm:text-2xl font-semibold num mt-1">${goalDays !== null ? `${goalDays} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${series.length}</span>` : `${fmtVar(series[series.length - 1]?.[mKey], m.dec)} <span class="text-xs font-normal text-[var(--muted-foreground)]">${fmtHealthUnit(m)}</span>`}</div>
             <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
               ${goalDays !== null ? `${fmt1.format(series.length ? (goalDays / series.length) * 100 : 0)} % Zieltage` : fmtDateDE(series[series.length - 1]?.d)}
             </div>
@@ -3144,22 +3224,25 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
         <!-- Daily Health Table -->
         <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
-          <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
-            <h2 class="text-sm sm:text-base font-semibold">Tageswerte (${series.length})</h2>
+          <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold">Tageswerte (${allTableRows.length})</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${rangeHealth.length >= 2 ? bounds.label : 'Alle geladenen Apple-Health-Tage'}</p>
+            </div>
             <span class="text-xs text-[var(--muted-foreground)]">Neueste zuerst</span>
           </div>
-          <div class="overflow-x-auto max-h-[420px]">
+          <div class="overflow-x-auto max-h-[460px]">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-[var(--content)] text-[var(--muted-foreground)] border-b border-[var(--border)] sticky top-0">
                 <tr>
-                  <th class="py-2.5 px-4 font-medium">Datum</th>
-                  ${availableMetrics.map(k => `<th class="py-2.5 px-3 font-medium text-right">${HEALTH_METRICS[k].label}</th>`).join('')}
-                  <th class="py-2.5 px-3 font-medium text-right">Gewicht</th>
-                  <th class="py-2.5 px-4 font-medium">Training</th>
+                  <th class="py-2.5 px-4 font-medium whitespace-nowrap">Datum</th>
+                  ${availableMetrics.map(k => `<th class="py-2.5 px-3 font-medium text-right whitespace-nowrap">${HEALTH_METRICS[k].label}</th>`).join('')}
+                  <th class="py-2.5 px-3 font-medium text-right whitespace-nowrap">Gewicht</th>
+                  <th class="py-2.5 px-4 font-medium whitespace-nowrap">Training</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[var(--border)] num">
-                ${[...series].reverse().slice(0, 60).map(h => {
+                ${shownTableRows.map(h => {
                   const sc = scaleByDay.get(h.d);
                   const wk = workoutByDay.get(h.d);
                   return `
@@ -3168,9 +3251,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
                       ${availableMetrics.map(k => {
                         const cfg = HEALTH_METRICS[k];
                         const v = h[k];
-                        return `<td class="py-2.5 px-3 text-right ${k === mKey ? 'font-semibold' : ''}">${v != null ? fmtVar(v, cfg.dec) + (cfg.unit === 'Schritte' ? '' : ' ' + cfg.unit) : '–'}</td>`;
+                        const u = fmtHealthUnit(cfg);
+                        return `<td class="py-2.5 px-3 text-right whitespace-nowrap ${k === mKey ? 'font-semibold' : ''}">${v != null ? fmtVar(v, cfg.dec) + (u ? ' ' + u : '') : '–'}</td>`;
                       }).join('')}
-                      <td class="py-2.5 px-3 text-right text-[var(--muted-foreground)]">${sc ? fmt2.format(sc.w) + ' kg' : '–'}</td>
+                      <td class="py-2.5 px-3 text-right whitespace-nowrap text-[var(--muted-foreground)]">${sc ? fmt2.format(sc.w) + ' kg' : '–'}</td>
                       <td class="py-2.5 px-4 whitespace-nowrap">${wk ? `<button type="button" data-workout-click="${wk.id}" class="text-[var(--link)] hover:underline cursor-pointer">${esc(wk.name)}</button>` : '<span class="text-[var(--muted-foreground)]">–</span>'}</td>
                     </tr>
                   `;
@@ -3178,26 +3262,42 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               </tbody>
             </table>
           </div>
+          ${allTableRows.length > state.healthTableLimit ? `
+            <div class="p-3 border-t border-[var(--border)] text-center">
+              <button id="load-more-health" type="button" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">
+                Weitere ${Math.min(90, allTableRows.length - state.healthTableLimit)} Tage laden
+              </button>
+            </div>
+          ` : ''}
         </section>
       `;
 
       let pts = [];
       if (state.healthGranularity === 'daily') {
+        const multiYear = series.length > 1 && series[0].d.slice(0, 4) !== series[series.length - 1].d.slice(0, 4);
         pts = series.map((h, idx) => {
           const prev = idx > 0 ? series[idx - 1] : null;
           const dv = prev ? h[mKey] - prev[mKey] : null;
           const wk = workoutByDay.get(h.d);
           const sc = scaleByDay.get(h.d);
+          const extraLines = [];
+          if (dv !== null) extraLines.push(`Δ zum Vortag: ${fmtSigned(dv, m.dec, fmtHealthUnit(m))}`);
+          if ((mKey === 'activeKcal' || mKey === 'basalKcal' || mKey === 'totalKcal') && h.activeKcal != null && h.basalKcal != null) {
+            extraLines.push(`Aktiv: ${fmtInt.format(Math.round(h.activeKcal))} · Ruhe: ${fmtInt.format(Math.round(h.basalKcal))} · Gesamt: ${fmtInt.format(Math.round(h.activeKcal + h.basalKcal))} kcal`);
+          }
+          if (mKey === 'sleep' && h.sleepAwake != null) {
+            extraLines.push(`Wachzeit: ${fmtInt.format(Math.round(h.sleepAwake))} min`);
+          } else if (mKey === 'sleepAwake' && h.sleep != null) {
+            extraLines.push(`Schlaf (Total): ${fmt1.format(h.sleep)} Std.`);
+          }
+          if (sc) extraLines.push(`Gewicht: ${fmt2.format(sc.w)} kg`);
+          if (wk) extraLines.push(`Workout: ${wk.name} (${fmtInt.format(Math.round(wk.totalVol))} kg)`);
           return {
-            xLabel: fmtShortDate(h.d),
+            xLabel: multiYear ? `${h.d.slice(5, 7)}/${h.d.slice(2, 4)}` : fmtShortDate(h.d),
             fullLabel: fmtWeekdayDate(h.d),
             y: h[mKey],
             workoutName: wk ? wk.name : null,
-            subLines: [
-              dv !== null ? `Δ zum Vortag: ${fmtSigned(dv, m.dec, m.unit === 'Schritte' ? '' : m.unit)}` : '',
-              sc ? `Gewicht: ${fmt2.format(sc.w)} kg` : '',
-              wk ? `Workout: ${wk.name} (${fmtInt.format(Math.round(wk.totalVol))} kg)` : ''
-            ].filter(Boolean)
+            subLines: extraLines
           };
         });
       } else {
@@ -3213,9 +3313,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             y: g.avg,
             workoutName: null,
             subLines: [
-              dv !== null ? `Δ zur ${prevWord}: ${fmtSigned(dv, m.dec)}` : `Zeitraum: ${fmtShortDate(g.firstDate)}–${fmtShortDate(g.lastDate)}`,
-              m.isDailySum ? `Gesamt im Zeitraum: ${fmtInt.format(Math.round(g.sum))}` : '',
-              `Min–Max: ${fmtVar(g.min, m.dec)}–${fmtVar(g.max, m.dec)}`
+              dv !== null ? `Δ zur ${prevWord}: ${fmtSigned(dv, m.dec, fmtHealthUnit(m))}` : `Zeitraum: ${fmtShortDate(g.firstDate)}–${fmtShortDate(g.lastDate)}`,
+              m.isDailySum ? `Gesamt im Zeitraum: ${fmtInt.format(Math.round(g.sum))} ${fmtHealthUnit(m)}`.trim() : '',
+              `Min–Max: ${fmtVar(g.min, m.dec)}–${fmtVar(g.max, m.dec)} ${fmtHealthUnit(m)}`.trim()
             ].filter(Boolean)
           };
         });
@@ -3225,10 +3325,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         color: m.color,
         decimals: m.dec,
         unit: m.unit === 'Schritte' ? 'Schritte' : m.unit,
-        minZero: mKey === 'steps' || mKey === 'activeKcal' || mKey === 'exerciseMin',
+        minZero: mKey === 'steps' || mKey === 'activeKcal' || mKey === 'sleepAwake' || mKey === 'exerciseMin',
         showAvg: state.healthGranularity === 'daily' && state.healthShowAvg,
         showPointLabels: state.healthGranularity !== 'daily',
-        refLine: m.goal ? { val: m.goal, label: `Ziel: ${fmtInt.format(m.goal)}` } : null
+        refLine: m.goal ? { val: m.goal, label: `Ziel: ${fmtVar(m.goal, m.dec)} ${fmtHealthUnit(m)}`.trim() } : null
       });
 
       main.querySelectorAll('[data-health-m]').forEach(btn => {
@@ -3239,6 +3339,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       });
       document.getElementById('health-avg-toggle')?.addEventListener('change', (e) => {
         state.healthShowAvg = e.target.checked;
+        renderHealth();
+      });
+      document.getElementById('load-more-health')?.addEventListener('click', () => {
+        state.healthTableLimit += 90;
         renderHealth();
       });
       bindWorkoutClicks(main);
@@ -3494,6 +3598,438 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return { type: 'unknown', added: 0 };
     }
 
+    // =========================================================================
+    // 9b. STREAMING ZIP / ZIP64 READER & APPLE HEALTH EXPORT.XML PARSER
+    // =========================================================================
+    const ARCHIVE_SIGS_KEY = 'antigravity_fitness_archive_sigs_v1';
+
+    function loadArchiveSigs() {
+      try { return JSON.parse(localStorage.getItem(ARCHIVE_SIGS_KEY) || '{}'); } catch (_) { return {}; }
+    }
+    function saveArchiveSigs(sigs) {
+      try { localStorage.setItem(ARCHIVE_SIGS_KEY, JSON.stringify(sigs)); } catch (_) {}
+    }
+
+    function readU64LE(dv, offset) {
+      const lo = dv.getUint32(offset, true);
+      const hi = dv.getUint32(offset + 4, true);
+      return hi * 4294967296 + lo;
+    }
+
+    async function findZipEntries(file) {
+      const tailLen = Math.min(file.size, 65557);
+      const tailOffset = file.size - tailLen;
+      const tailBuf = await file.slice(tailOffset, file.size).arrayBuffer();
+      const tdv = new DataView(tailBuf);
+
+      let eocdPos = -1;
+      for (let i = tailLen - 22; i >= 0; i--) {
+        if (tdv.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
+      }
+      if (eocdPos === -1) throw new Error('Kein gültiges ZIP-Archiv (EOCD nicht gefunden).');
+
+      let cdSize = tdv.getUint32(eocdPos + 12, true);
+      let cdOffset = tdv.getUint32(eocdPos + 16, true);
+      let totalEntries = tdv.getUint16(eocdPos + 10, true);
+
+      // Check ZIP64 End of Central Directory Locator (20 bytes before EOCD)
+      if (eocdPos >= 20 && tdv.getUint32(eocdPos - 20, true) === 0x07064b50) {
+        const z64EocdOffset = readU64LE(tdv, eocdPos - 12);
+        const z64Buf = await file.slice(z64EocdOffset, z64EocdOffset + 56).arrayBuffer();
+        const zdv = new DataView(z64Buf);
+        if (zdv.getUint32(0, true) === 0x06064b50) {
+          totalEntries = readU64LE(zdv, 32);
+          cdSize = readU64LE(zdv, 40);
+          cdOffset = readU64LE(zdv, 48);
+        }
+      }
+
+      if (cdOffset + cdSize > file.size) {
+        throw new Error('ZIP-Verzeichnis unvollständig oder beschädigt.');
+      }
+
+      const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+      const cdv = new DataView(cdBuf);
+      const decoder = new TextDecoder('utf-8');
+      const entries = [];
+      let pos = 0;
+      while (pos + 46 <= cdBuf.byteLength) {
+        if (cdv.getUint32(pos, true) !== 0x02014b50) break;
+        const method = cdv.getUint16(pos + 10, true);
+        let compSize = cdv.getUint32(pos + 20, true);
+        let uncompSize = cdv.getUint32(pos + 24, true);
+        const nameLen = cdv.getUint16(pos + 28, true);
+        const extraLen = cdv.getUint16(pos + 30, true);
+        const commentLen = cdv.getUint16(pos + 32, true);
+        let localHeaderOffset = cdv.getUint32(pos + 42, true);
+        const name = decoder.decode(new Uint8Array(cdBuf, pos + 46, nameLen));
+
+        // Parse ZIP64 Extended Information Extra Field (0x0001) when needed
+        if (uncompSize === 0xffffffff || compSize === 0xffffffff || localHeaderOffset === 0xffffffff) {
+          let exPos = pos + 46 + nameLen;
+          const exEnd = exPos + extraLen;
+          while (exPos + 4 <= exEnd) {
+            const hdrId = cdv.getUint16(exPos, true);
+            const hdrSize = cdv.getUint16(exPos + 2, true);
+            if (hdrId === 0x0001) {
+              let p = exPos + 4;
+              if (uncompSize === 0xffffffff && p + 8 <= exPos + 4 + hdrSize) { uncompSize = readU64LE(cdv, p); p += 8; }
+              if (compSize === 0xffffffff && p + 8 <= exPos + 4 + hdrSize) { compSize = readU64LE(cdv, p); p += 8; }
+              if (localHeaderOffset === 0xffffffff && p + 8 <= exPos + 4 + hdrSize) { localHeaderOffset = readU64LE(cdv, p); p += 8; }
+              break;
+            }
+            exPos += 4 + hdrSize;
+          }
+        }
+
+        entries.push({ name, method, compSize, uncompSize, localHeaderOffset });
+        pos += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+
+    async function streamZipEntry(file, entry) {
+      const lfhBuf = await file.slice(entry.localHeaderOffset, entry.localHeaderOffset + 30).arrayBuffer();
+      const ldv = new DataView(lfhBuf);
+      if (ldv.getUint32(0, true) !== 0x04034b50) {
+        throw new Error(`Ungültiger ZIP-Eintrag: ${entry.name}`);
+      }
+      const nameLen = ldv.getUint16(26, true);
+      const extraLen = ldv.getUint16(28, true);
+      const dataStart = entry.localHeaderOffset + 30 + nameLen + extraLen;
+      const rawStream = file.slice(dataStart, dataStart + entry.compSize).stream();
+      if (entry.method === 0) return rawStream;
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Browser unterstützt kein ZIP-Streaming (DecompressionStream fehlt).');
+        }
+        return rawStream.pipeThrough(new DecompressionStream('deflate-raw'));
+      }
+      throw new Error(`Nicht unterstützte ZIP-Kompression (Methode ${entry.method}).`);
+    }
+
+    function xmlAttr(line, key) {
+      const needle = key + '="';
+      const idx = line.indexOf(needle);
+      if (idx === -1) return '';
+      const start = idx + needle.length;
+      const end = line.indexOf('"', start);
+      return end === -1 ? '' : line.slice(start, end);
+    }
+
+    function parseAppleHealthTs(s) {
+      // Format: "2025-05-01 23:15:00 +0100"
+      if (!s || s.length < 19) return NaN;
+      const iso = s.slice(0, 10) + 'T' + s.slice(11, 19) + (s.length >= 25 ? (s.slice(20, 23) + ':' + s.slice(23, 25)) : 'Z');
+      return Date.parse(iso);
+    }
+
+    function mergeIntervalsMs(intervals) {
+      if (!intervals || !intervals.length) return 0;
+      intervals.sort((a, b) => a[0] - b[0]);
+      let total = 0;
+      let curS = intervals[0][0];
+      let curE = intervals[0][1];
+      for (let i = 1; i < intervals.length; i++) {
+        const [s, e] = intervals[i];
+        if (s <= curE) {
+          if (e > curE) curE = e;
+        } else {
+          total += (curE - curS);
+          curS = s; curE = e;
+        }
+      }
+      total += (curE - curS);
+      return total;
+    }
+
+    function pickBestSourceSum(srcMap) {
+      if (!srcMap || !srcMap.size) return null;
+      let bestWatch = -1;
+      let bestOther = -1;
+      for (const info of srcMap.values()) {
+        if (info.isWatch) {
+          if (info.sum > bestWatch) bestWatch = info.sum;
+        } else {
+          if (info.sum > bestOther) bestOther = info.sum;
+        }
+      }
+      if (bestWatch >= 0) return bestWatch;
+      return bestOther >= 0 ? bestOther : null;
+    }
+
+    async function parseAppleHealthXMLStream(byteStream, onProgress) {
+      const reader = byteStream.pipeThrough(new TextDecoderStream('utf-8')).getReader();
+
+      // Per-day aggregators
+      const sumMaps = {
+        steps: new Map(),      // day -> Map(src -> { sum, isWatch })
+        activeKcal: new Map(),
+        basalKcal: new Map()
+      };
+      const avgMaps = {
+        rhr: new Map(),        // day -> { sum, count }
+        hrv: new Map(),
+        vo2: new Map()
+      };
+      const sleepMap = new Map(); // wakeDay -> { wAsleep:[], oAsleep:[], wAwake:[], oAwake:[] }
+
+      const addSrcSum = (metricMap, day, src, isWatch, val) => {
+        let dayMap = metricMap.get(day);
+        if (!dayMap) { dayMap = new Map(); metricMap.set(day, dayMap); }
+        const cur = dayMap.get(src);
+        if (cur) { cur.sum += val; if (isWatch) cur.isWatch = true; }
+        else dayMap.set(src, { sum: val, isWatch });
+      };
+
+      const addAvg = (metricMap, day, val) => {
+        const cur = metricMap.get(day);
+        if (cur) { cur.sum += val; cur.count += 1; }
+        else metricMap.set(day, { sum: val, count: 1 });
+      };
+
+      const addSleepSeg = (day, kind, isWatch, sMs, eMs) => {
+        let bucket = sleepMap.get(day);
+        if (!bucket) { bucket = { wAsleep: [], oAsleep: [], wAwake: [], oAwake: [] }; sleepMap.set(day, bucket); }
+        if (kind === 'asleep') (isWatch ? bucket.wAsleep : bucket.oAsleep).push([sMs, eMs]);
+        else (isWatch ? bucket.wAwake : bucket.oAwake).push([sMs, eMs]);
+      };
+
+      let carry = '';
+      let charsRead = 0;
+      let matchedRecords = 0;
+      let lastReport = Date.now();
+
+      const processLine = (line) => {
+        if (line.indexOf('<Record ') === -1) return;
+
+        // Ultra-fast type pre-filter (skips ~90% of records in nanoseconds)
+        let kind = 0;
+        if (line.indexOf('StepCount"') !== -1) kind = 1;
+        else if (line.indexOf('ActiveEnergyBurned"') !== -1) kind = 2;
+        else if (line.indexOf('BasalEnergyBurned"') !== -1) kind = 3;
+        else if (line.indexOf('SleepAnalysis"') !== -1) kind = 4;
+        else if (line.indexOf('RestingHeartRate"') !== -1) kind = 5;
+        else if (line.indexOf('HeartRateVariabilitySDNN"') !== -1) kind = 6;
+        else if (line.indexOf('VO2Max"') !== -1) kind = 7;
+        else return;
+
+        const startDate = xmlAttr(line, 'startDate');
+        if (startDate.length < 10) return;
+        const day = startDate.slice(0, 10);
+
+        if (kind === 4) {
+          // HKCategoryTypeIdentifierSleepAnalysis
+          const rawVal = xmlAttr(line, 'value');
+          let sleepKind = null;
+          if (rawVal.endsWith('AsleepCore') || rawVal.endsWith('AsleepDeep') || rawVal.endsWith('AsleepREM') || rawVal.endsWith('AsleepUnspecified') || rawVal.endsWith('Asleep')) {
+            sleepKind = 'asleep';
+          } else if (rawVal.endsWith('Awake')) {
+            sleepKind = 'awake';
+          } else {
+            return; // ignore InBed
+          }
+          const endDate = xmlAttr(line, 'endDate');
+          if (endDate.length < 19) return;
+          const sMs = parseAppleHealthTs(startDate);
+          const eMs = parseAppleHealthTs(endDate);
+          const durMs = eMs - sMs;
+          if (!Number.isFinite(durMs) || durMs <= 0) return;
+          if (sleepKind === 'asleep' && durMs > 18 * 3600000) return;
+          if (sleepKind === 'awake' && durMs > 6 * 3600000) return;
+
+          // Assign evening segments (>= 18:00 local) to the upcoming wake-up date
+          const endHour = parseInt(endDate.slice(11, 13), 10);
+          const wakeDay = endHour >= 18 ? dayNumToIso(isoToDayNum(endDate.slice(0, 10)) + 1) : endDate.slice(0, 10);
+          const src = xmlAttr(line, 'sourceName');
+          const dev = xmlAttr(line, 'device');
+          const isWatch = src.toLowerCase().includes('watch') || dev.toLowerCase().includes('watch');
+          addSleepSeg(wakeDay, sleepKind, isWatch, sMs, eMs);
+          matchedRecords++;
+          return;
+        }
+
+        const valStr = xmlAttr(line, 'value');
+        let val = parseFloat(valStr);
+        if (!Number.isFinite(val) || val < 0) return;
+
+        if (kind === 1 || kind === 2 || kind === 3) {
+          if (kind === 2 || kind === 3) {
+            const unit = xmlAttr(line, 'unit');
+            if (unit && unit.toLowerCase() === 'kj') val = val / 4.184;
+          }
+          const src = xmlAttr(line, 'sourceName') || 'Apple Health';
+          const dev = xmlAttr(line, 'device');
+          const isWatch = src.toLowerCase().includes('watch') || dev.toLowerCase().includes('watch');
+          const target = kind === 1 ? sumMaps.steps : kind === 2 ? sumMaps.activeKcal : sumMaps.basalKcal;
+          addSrcSum(target, day, src, isWatch, val);
+          matchedRecords++;
+        } else if (kind === 5) {
+          if (val >= 25 && val <= 160) { addAvg(avgMaps.rhr, day, val); matchedRecords++; }
+        } else if (kind === 6) {
+          if (val >= 1 && val <= 300) { addAvg(avgMaps.hrv, day, val); matchedRecords++; }
+        } else if (kind === 7) {
+          if (val >= 10 && val <= 95) { addAvg(avgMaps.vo2, day, val); matchedRecords++; }
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        charsRead += value.length;
+        const combined = carry + value;
+        let start = 0;
+        let nl = combined.indexOf('\n');
+        while (nl !== -1) {
+          processLine(combined.slice(start, nl));
+          start = nl + 1;
+          nl = combined.indexOf('\n', start);
+        }
+        carry = combined.slice(start);
+
+        const now = Date.now();
+        if (onProgress && now - lastReport >= 160) {
+          lastReport = now;
+          onProgress({ mb: charsRead / (1024 * 1024), records: matchedRecords, days: sumMaps.steps.size });
+        }
+      }
+      if (carry) processLine(carry);
+
+      // Consolidate all days into compact day objects
+      const allDays = new Set([
+        ...sumMaps.steps.keys(),
+        ...sumMaps.activeKcal.keys(),
+        ...sumMaps.basalKcal.keys(),
+        ...avgMaps.rhr.keys(),
+        ...avgMaps.hrv.keys(),
+        ...avgMaps.vo2.keys(),
+        ...sleepMap.keys()
+      ]);
+
+      const daysOut = [];
+      for (const d of allDays) {
+        const obj = { d };
+        const st = pickBestSourceSum(sumMaps.steps.get(d));
+        if (st !== null && st > 0) obj.steps = Math.round(st);
+
+        const act = pickBestSourceSum(sumMaps.activeKcal.get(d));
+        if (act !== null && act > 0) obj.activeKcal = Math.round(act);
+
+        const bas = pickBestSourceSum(sumMaps.basalKcal.get(d));
+        if (bas !== null && bas > 0) obj.basalKcal = Math.round(bas);
+
+        if (obj.activeKcal != null && obj.basalKcal != null) {
+          obj.totalKcal = Math.round(obj.activeKcal + obj.basalKcal);
+        }
+
+        const rhr = avgMaps.rhr.get(d);
+        if (rhr && rhr.count) obj.rhr = Math.round(rhr.sum / rhr.count);
+
+        const hrv = avgMaps.hrv.get(d);
+        if (hrv && hrv.count) obj.hrv = Math.round(hrv.sum / hrv.count);
+
+        const vo2 = avgMaps.vo2.get(d);
+        if (vo2 && vo2.count) obj.vo2 = Math.round((vo2.sum / vo2.count) * 10) / 10;
+
+        const sl = sleepMap.get(d);
+        if (sl) {
+          const asleepSegs = sl.wAsleep.length ? sl.wAsleep : sl.oAsleep;
+          const awakeSegs = sl.wAwake.length ? sl.wAwake : sl.oAwake;
+          const asleepMs = mergeIntervalsMs(asleepSegs);
+          const awakeMs = mergeIntervalsMs(awakeSegs);
+          if (asleepMs >= 15 * 60000) {
+            obj.sleep = Math.round((asleepMs / 3600000) * 100) / 100;
+            if (awakeMs > 0) obj.sleepAwake = Math.round(awakeMs / 60000);
+          } else if (awakeMs >= 5 * 60000) {
+            obj.sleepAwake = Math.round(awakeMs / 60000);
+          }
+        }
+
+        if (Object.keys(obj).length > 1) daysOut.push(obj);
+      }
+
+      daysOut.sort((a, b) => a.d.localeCompare(b.d));
+      return { days: daysOut, matchedRecords };
+    }
+
+    function mergeAppleHealthDays(parsedDays, merge) {
+      const byDate = new Map(merge ? state.health.map(h => [h.d, { ...h }]) : []);
+      const prevDays = byDate.size;
+      for (const dayObj of parsedDays) {
+        const cur = byDate.get(dayObj.d) || { d: dayObj.d };
+        Object.assign(cur, dayObj);
+        if (cur.activeKcal != null && cur.basalKcal != null) {
+          cur.totalKcal = Math.round(cur.activeKcal + cur.basalKcal);
+        }
+        byDate.set(dayObj.d, cur);
+      }
+      state.health = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+      return {
+        type: 'Apple Health',
+        total: parsedDays.length,
+        added: Math.max(state.health.length - prevDays, 0)
+      };
+    }
+
+    async function importFileSmart(file, merge, onProgress) {
+      const lower = (file.name || '').toLowerCase();
+      let isZip = lower.endsWith('.zip');
+      if (!isZip && file.size >= 4) {
+        try {
+          const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+          if (head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05)) isZip = true;
+        } catch (_) {}
+      }
+
+      if (isZip) {
+        const entries = await findZipEntries(file);
+        const xmlEntry = entries.find(e => !e.name.startsWith('__MACOSX/') && /(^|\/)export\.xml$/i.test(e.name))
+          || entries.find(e => !e.name.startsWith('__MACOSX/') && /\.xml$/i.test(e.name) && !/cda\.xml$/i.test(e.name));
+        if (xmlEntry) {
+          if (onProgress) onProgress(`⏳ Apple Health ZIP (${xmlEntry.name}) wird gestreamt…`);
+          const stream = await streamZipEntry(file, xmlEntry);
+          const { days, matchedRecords } = await parseAppleHealthXMLStream(stream, ({ mb, days: dCnt }) => {
+            if (onProgress) {
+              const totalMb = xmlEntry.uncompSize > 0 ? ` / ${Math.round(xmlEntry.uncompSize / (1024 * 1024))} MB` : '';
+              onProgress(`⏳ Apple Health wird eingelesen… ${Math.round(mb)}${totalMb} MB (${fmtInt.format(dCnt)} Tage)`);
+            }
+          });
+          const res = mergeAppleHealthDays(days, merge);
+          return { ...res, type: 'Apple Health ZIP', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
+        }
+
+        // Fallback: ZIP containing CSV files
+        const csvEntries = entries.filter(e => !e.name.startsWith('__MACOSX/') && /\.(csv|txt)$/i.test(e.name));
+        if (csvEntries.length) {
+          let totalImported = 0, totalAdded = 0;
+          const types = new Set();
+          for (const ce of csvEntries) {
+            const stream = await streamZipEntry(file, ce);
+            const txt = await new Response(stream).text();
+            const r = importCSVText(txt, merge);
+            if (r.type !== 'unknown') { types.add(r.type); totalImported += r.total || 0; totalAdded += r.added || 0; }
+          }
+          if (types.size) return { type: Array.from(types).join(' + '), total: totalImported, added: totalAdded };
+        }
+        return { type: 'unknown', added: 0 };
+      }
+
+      if (lower.endsWith('.xml')) {
+        if (onProgress) onProgress(`⏳ Apple Health XML (${file.name}) wird gestreamt…`);
+        const { days, matchedRecords } = await parseAppleHealthXMLStream(file.stream(), ({ mb, days: dCnt }) => {
+          if (onProgress) {
+            const totalMb = file.size > 0 ? ` / ${Math.round(file.size / (1024 * 1024))} MB` : '';
+            onProgress(`⏳ Apple Health XML wird eingelesen… ${Math.round(mb)}${totalMb} MB (${fmtInt.format(dCnt)} Tage)`);
+          }
+        });
+        const res = mergeAppleHealthDays(days, merge);
+        return { ...res, type: 'Apple Health XML', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
+      }
+
+      const txt = await file.text();
+      return importCSVText(txt, merge);
+    }
+
     // Import modal handlers
     const importModal = document.getElementById('import-modal');
     const dropzone = document.getElementById('dropzone');
@@ -3528,26 +4064,46 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (!fileList || !fileList.length) return;
       const merge = document.getElementById('import-merge').checked;
       const msgs = [];
-      for (const file of fileList) {
-        const txt = await file.text();
-        const res = importCSVText(txt, merge);
-        if (res.type === 'unknown') {
-          msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: Format nicht erkannt.`);
+      const sigs = loadArchiveSigs();
+      const modalVisible = !importModal.classList.contains('hidden');
+
+      const reportProgress = (txt) => {
+        if (modalVisible) {
+          importStatus.innerHTML = txt;
+          importStatus.classList.remove('hidden');
         } else {
-          state.isCustomData = true;
-          msgs.push(`✓ <strong>${esc(file.name)}</strong> (${res.type}): ${res.total} Einträge gelesen, ${res.added} neu hinzugefügt.`);
+          showSyncToast(txt, false, true);
+        }
+      };
+
+      for (const file of fileList) {
+        try {
+          const res = await importFileSmart(file, merge, reportProgress);
+          if (res.type === 'unknown') {
+            msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: Format nicht erkannt.`);
+          } else {
+            state.isCustomData = true;
+            if (/\.(zip|xml)$/i.test(file.name || '')) {
+              sigs[file.name] = `${file.size}:${file.lastModified || 0}`;
+            }
+            const extra = res.detail ? res.detail : `${res.total} Einträge gelesen, ${res.added} neu hinzugefügt`;
+            msgs.push(`✓ <strong>${esc(file.name)}</strong> (${res.type}): ${extra}.`);
+          }
+        } catch (err) {
+          msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: ${esc(err.message)}`);
         }
       }
+      saveArchiveSigs(sigs);
       saveCustomData();
       importStatus.innerHTML = msgs.join('<br>');
       importStatus.classList.remove('hidden');
-      if (importModal.classList.contains('hidden')) showSyncToast(msgs.join(' · '));
+      if (!modalVisible) showSyncToast(msgs.join(' · '));
       updateHeaderMeta();
       renderCurrentTab();
     }
 
     document.getElementById('reset-data-btn').addEventListener('click', async () => {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ARCHIVE_SIGS_KEY); } catch (_) {}
       const payload = await loadEmbeddedPayload();
       state.scale = payload.scale || [];
       state.workouts = hydrateWorkouts(payload);
@@ -3610,14 +4166,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     }
 
     let toastTimer;
-    function showSyncToast(msg, isError = false) {
+    function showSyncToast(msg, isError = false, persist = false) {
       const el = document.getElementById('sync-toast');
       if (!el) return;
       el.innerHTML = `<span class="${isError ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}">${msg}</span><button type="button" id="toast-x" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-1">×</button>`;
       el.classList.remove('hidden');
       document.getElementById('toast-x')?.addEventListener('click', () => el.classList.add('hidden'));
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 6500);
+      if (!persist) {
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 7000);
+      }
     }
 
     function updateFolderSyncUI() {
@@ -3657,35 +4215,73 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return;
       }
 
-      const files = [];
+      const csvFiles = [];
+      const archiveFiles = [];
       let icloudPending = 0;
       for await (const [name, handle] of dirHandle.entries()) {
+        if (handle.kind === 'directory' && /apple_health/i.test(name)) {
+          // Also check unzipped apple_health_export/export.xml one level down
+          try {
+            for await (const [subName, subHandle] of handle.entries()) {
+              if (subHandle.kind === 'file' && /^export\.xml$/i.test(subName)) {
+                archiveFiles.push(await subHandle.getFile());
+              }
+            }
+          } catch (_) {}
+          continue;
+        }
         if (handle.kind !== 'file') continue;
         if (name.endsWith('.icloud')) { icloudPending++; continue; }
         const lower = name.toLowerCase();
-        if (!lower.endsWith('.csv') && !lower.endsWith('.txt')) continue;
-        try {
-          const f = await handle.getFile();
-          files.push(f);
-        } catch (_) {}
+        if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
+          try { csvFiles.push(await handle.getFile()); } catch (_) {}
+        } else if (lower.endsWith('.zip') || lower.endsWith('.xml')) {
+          try { archiveFiles.push(await handle.getFile()); } catch (_) {}
+        }
       }
-      if (!files.length) {
+      if (!csvFiles.length && !archiveFiles.length) {
         showSyncToast(
           icloudPending
-            ? `Keine geladenen CSV-Dateien in „${esc(dirHandle.name)}“ (${icloudPending} noch in iCloud – kurz im Finder öffnen).`
-            : `Keine .csv-Dateien im Ordner „${esc(dirHandle.name)}“ gefunden.`,
+            ? `Keine geladenen Dateien in „${esc(dirHandle.name)}“ (${icloudPending} noch in iCloud – kurz im Finder öffnen).`
+            : `Keine CSV-, XML- oder ZIP-Dateien im Ordner „${esc(dirHandle.name)}“ gefunden.`,
           true
         );
         return;
       }
 
-      files.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+      archiveFiles.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+      csvFiles.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+
       const beforeScale = state.scale.length;
       const beforeWorkouts = state.workouts.length;
       const beforeHealth = state.health.length;
       const beforeWaist = state.waist.length;
-      let renphoFiles = 0, strongFiles = 0, healthFiles = 0, waistFiles = 0;
-      for (const f of files) {
+      let renphoFiles = 0, strongFiles = 0, healthFiles = 0, waistFiles = 0, skippedArchives = 0;
+
+      // Process Apple Health ZIP/XML archives first (skip unchanged archives if health data is already loaded)
+      const sigs = loadArchiveSigs();
+      for (const f of archiveFiles) {
+        const sig = `${f.size}:${f.lastModified || 0}`;
+        if (state.health.length > 0 && sigs[f.name] === sig) {
+          skippedArchives++;
+          continue;
+        }
+        try {
+          const res = await importFileSmart(f, true, (msg) => showSyncToast(msg, false, true));
+          if (res.type && res.type.startsWith('Apple Health')) {
+            healthFiles++;
+            sigs[f.name] = sig;
+          } else if (res.type !== 'unknown') {
+            sigs[f.name] = sig;
+          }
+        } catch (err) {
+          showSyncToast(`⚠️ ${esc(f.name)}: ${esc(err.message)}`, true);
+        }
+      }
+      saveArchiveSigs(sigs);
+
+      // Process CSVs afterwards so newer daily CSVs overlay cleanly without wiping full Health history
+      for (const f of csvFiles) {
         const txt = await f.text();
         const res = importCSVText(txt, true);
         if (res.type === 'RENPHO') renphoFiles++;
@@ -3710,8 +4306,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const deltaStr = deltas.length ? ` · <strong>${deltas.join(', ')} neu</strong>` : ' · alles auf aktuellem Stand';
       const healthSummary = state.health.length ? `, ${state.health.length} Health-Tage` : '';
       const waistSummary = state.waist.length ? `, ${state.waist.length} Bauchumfang` : '';
+      const skipNote = skippedArchives ? ` (${skippedArchives} unveränderte ZIP übersprungen)` : '';
       showSyncToast(
-        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}`
+        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien${skipNote}): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}`
       );
     }
 
@@ -3839,15 +4436,19 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     });
     document.getElementById('range-select').addEventListener('change', (e) => {
       state.range = e.target.value;
+      state.healthTableLimit = 60;
       if (state.range === 'phase2026') {
         state.overviewGranularity = 'daily';
         state.workoutGranularity = 'daily';
+        state.healthGranularity = 'daily';
       } else if (state.range === 'all') {
         state.overviewGranularity = 'monthly';
         state.workoutGranularity = 'monthly';
+        state.healthGranularity = 'monthly';
       } else {
         state.overviewGranularity = 'weekly';
         state.workoutGranularity = state.range === '90d' ? 'daily' : 'weekly';
+        state.healthGranularity = state.range === '90d' ? 'daily' : 'weekly';
       }
       renderCurrentTab();
     });
@@ -4480,9 +5081,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             var IS_MAC = true;
             var SHIFTED_SYMBOL_TO_KEY = {"!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",":":";","\"":"'","\u003c":",",">":".","?":"/","~":"`"};
             var LOWER_CODE_TO_KEY = {"comma":",","period":".","slash":"/","semicolon":";","quote":"'","bracketleft":"[","bracketright":"]","backslash":"\\","minus":"-","equal":"=","backquote":"`"};
-            var findTextAnchorOffsets = (function(a,b,c){function e(q){return q===32||q>=9&&q<=13||q===160}function f(q){var r="",t=!1;for(let u=0;u<q.length;u++)e(q.charCodeAt(u))?(t||(r+=" "),t=!0):(r+=q[u],t=!1);return r}function h(q,r,t,u){if(!r)return-1;for(var v=Math.min(t.length,c)+Math.min(u.length,c),w=-1,y=-1,A=0;A<=q.length-r.length;){A=q.indexOf(r,A);if(A===-1)break;let F=0;for(var D=Math.min(t.length,A,c);F<D&&q.charCodeAt(A-1-F)===t.charCodeAt(t.length-1-F);)F++;D=A+r.length;let E=Math.min(u.length,q.length-D,c),G=0;for(;G<
-E&&q.charCodeAt(D+G)===u.charCodeAt(G);)G++;F+=G;if(F>y&&(y=F,w=A,F===v))break;A+=1}return w}function k(){if(l)return l;var q="",r=[],t=[];for(let u=0;u<a.length;u++){if(e(a.charCodeAt(u))){if(q.length>0&&q.charCodeAt(q.length-1)===32){t[t.length-1]=u;continue}q+=" "}else q+=a[u];r.push(u);t.push(u)}return l={text:q,start:r,end:t}}var l=null,m=[];for(let q=0;q<b.length;q++){var n=b[q],p=h(a,n.text,n.beforeText,n.afterText);if(p!==-1){m.push({start:p,end:p+n.text.length});continue}p=k();let r=f(n.text),
-t=f(n.beforeText);n=f(n.afterText);let u=h(p.text,r,t,n);u===-1&&r.trim()&&r.trim()!==r&&(r=r.trim(),u=h(p.text,r,t,n));m.push(u===-1?null:{start:p.start[u],end:p.end[u+r.length-1]+1})}return m});
+            var findTextAnchorOffsets = (function(a,b,c){function d(p){return p===32||p>=9&&p<=13||p===160}function e(p){var q="",r=!1;for(let t=0;t<p.length;t++)d(p.charCodeAt(t))?(r||(q+=" "),r=!0):(q+=p[t],r=!1);return q}function g(p,q,r,t){if(!q)return-1;for(var u=Math.min(r.length,c)+Math.min(t.length,c),v=-1,w=-1,y=0;y<=p.length-q.length;){y=p.indexOf(q,y);if(y===-1)break;let C=0;for(var B=Math.min(r.length,y,c);C<B&&p.charCodeAt(y-1-C)===r.charCodeAt(r.length-1-C);)C++;B=y+q.length;let x=Math.min(t.length,p.length-B,c),z=0;for(;z<
+x&&p.charCodeAt(B+z)===t.charCodeAt(z);)z++;C+=z;if(C>w&&(w=C,v=y,C===u))break;y+=1}return v}function h(){if(k)return k;var p="",q=[],r=[];for(let t=0;t<a.length;t++){if(d(a.charCodeAt(t))){if(p.length>0&&p.charCodeAt(p.length-1)===32){r[r.length-1]=t;continue}p+=" "}else p+=a[t];q.push(t);r.push(t)}return k={text:p,start:q,end:r}}var k=null,l=[];for(let p=0;p<b.length;p++){var m=b[p],n=g(a,m.text,m.beforeText,m.afterText);if(n!==-1){l.push({start:n,end:n+m.text.length});continue}n=h();let q=e(m.text),
+r=e(m.beforeText);m=e(m.afterText);let t=g(n.text,q,r,m);t===-1&&q.trim()&&q.trim()!==q&&(q=q.trim(),t=g(n.text,q,r,m));l.push(t===-1?null:{start:n.start[t],end:n.end[t+q.length-1]+1})}return l});
             var anchors = [];
             var lastAnchorsJson = '';
             var anchorTimer;
