@@ -76,7 +76,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
 
   <!-- Global floating tooltip -->
-  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 546.062px; top: 444.656px;"></div>
+  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 285.922px; top: 552.047px;"></div>
 
   <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
@@ -194,9 +194,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         </div>
 
         <div id="dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--content)] p-6 text-center transition cursor-pointer hover:border-[var(--primary)]">
-          <p class="text-sm font-medium text-[var(--foreground)]">CSV-, XML- oder ZIP-Dateien hierher ziehen oder klicken</p>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Bauchumfang (.csv) &amp; Apple Health (export.zip / export.xml) — auch große Archive</p>
-          <input id="csv-file-input" type="file" accept=".csv,.txt,.zip,.xml,text/csv,text/plain,application/zip,application/x-zip-compressed,text/xml,application/xml" multiple="" class="hidden">
+          <p class="text-sm font-medium text-[var(--foreground)]">CSV-, JSON-, XML- oder ZIP-Dateien hierher ziehen oder klicken</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Bauchumfang &amp; Apple Health / Health Auto Export (.zip / .csv / .json / .xml)</p>
+          <input id="csv-file-input" type="file" accept=".csv,.txt,.zip,.xml,.json,text/csv,text/plain,application/zip,application/x-zip-compressed,text/xml,application/xml,application/json" multiple="" class="hidden">
         </div>
 
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -3417,7 +3417,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return /^(bauchumfang|taillenumfang|taille|waist|waistcircumference)$/.test(t);
     }
 
-    function importCSVText(text, merge) {
+    function importCSVText(text, merge, fileName = '') {
       const { headers, records, rawRows } = parseCSV(text);
       if (!records.length && (!rawRows || !rawRows.length)) return { type: 'unknown', added: 0 };
       const hLower = headers.map(h => h.toLowerCase());
@@ -3595,13 +3595,302 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return { type: 'Strong', total: newWorkouts.length, added: Math.max(state.workouts.length - prevCount, 0) };
       }
 
+      // Detect Health Auto Export / Wide Apple Health CSV (DE & EN headers, combined or per-metric)
+      const isNotScaleOrWorkout = !headers.some(h => /name der übung|exercise name|körperfettanteil|body fat|muskelmasse/i.test(h));
+      if (isNotScaleOrWorkout && headers.length >= 2) {
+        const parsedHae = parseHealthAutoExportCSV(headers, rawRows, merge, fileName);
+        if (parsedHae) return parsedHae;
+      }
+
       return { type: 'unknown', added: 0 };
+    }
+
+    function parseDurationToHours(raw, headerText) {
+      if (raw == null) return null;
+      const s = String(raw).trim();
+      if (!s || s === '--') return null;
+      const hm = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (hm) return parseInt(hm[1], 10) + parseInt(hm[2], 10) / 60 + (hm[3] ? parseInt(hm[3], 10) / 3600 : 0);
+      const n = parseNum(s);
+      if (n === null || n < 0) return null;
+      const hl = String(headerText || '').toLowerCase();
+      if (/\((min|mins|minutes|minuten)\)/.test(hl)) return n / 60;
+      if (/\((s|sec|secs|sek|seconds|sekunden)\)/.test(hl)) return n / 3600;
+      if (/\((hr|hrs|h|std\.?|hours?|stunden)\)/.test(hl)) return n;
+      return n > 24 ? n / 60 : n;
+    }
+
+    function parseAwakeToMinutes(raw, headerText) {
+      if (raw == null) return null;
+      const s = String(raw).trim();
+      if (!s || s === '--') return null;
+      const hm = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+      if (hm) return parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10) + (hm[3] ? parseInt(hm[3], 10) / 60 : 0);
+      const n = parseNum(s);
+      if (n === null || n < 0) return null;
+      const hl = String(headerText || '').toLowerCase();
+      if (/\((min|mins|minutes|minuten)\)/.test(hl)) return n;
+      if (/\((s|sec|secs|sek|seconds|sekunden)\)/.test(hl)) return n / 60;
+      if (/\((hr|hrs|h|std\.?|hours?|stunden)\)/.test(hl)) return n * 60;
+      return n <= 6 ? n * 60 : n;
+    }
+
+    function matchWideHealthColumn(header, fileNameHint = '') {
+      const h = String(header || '').trim();
+      const hl = h.toLowerCase();
+      const fl = String(fileNameHint || '').toLowerCase();
+      const isKj = /\(kj\)/i.test(h);
+      const eFactor = isKj ? (1 / 4.184) : 1;
+
+      if (/schrittz[aä]hlung|schritte|step\s*count|\bsteps\b/i.test(h)) return { key: 'steps', mode: 'sum', factor: 1 };
+      if (/aktive\s*energie|active\s*energy|aktivkalorien/i.test(h)) return { key: 'activeKcal', mode: 'sum', factor: eFactor };
+      if (/ruheenergie|ruheeintr[aä]ge|ruhekalorien|resting\s*energy|basal\s*energy/i.test(h)) return { key: 'basalKcal', mode: 'sum', factor: eFactor };
+      if (/gesamtenergie|total\s*energy/i.test(h)) return { key: 'totalKcal', mode: 'sum', factor: eFactor };
+      if (/ruhepuls|ruheherzfrequenz|resting\s*heart\s*rate|\brhr\b/i.test(h)) return { key: 'rhr', mode: 'avg', factor: 1 };
+      if (/herzfrequenzvariabilit|heart\s*rate\s*variability|\bhrv\b/i.test(h)) return { key: 'hrv', mode: 'avg', factor: 1 };
+      if (/vo2\s*max|vo₂\s*max/i.test(h)) return { key: 'vo2', mode: 'avg', factor: 1 };
+      if (/trainingsmin|trainingszeit|apple\s*exercise\s*time|exercise\s*time/i.test(h)) return { key: 'exerciseMin', mode: 'sum', factor: 1 };
+
+      // Sleep Analysis columns (wide export or dedicated Sleep Analysis CSV)
+      const isSleepCol = /schlafanalyse|sleep\s*analysis|gesamtschlaf|total\s*sleep|wachzeit/i.test(h) || /sleep|schlaf/.test(fl);
+      if (isSleepCol) {
+        if (/\[?\b(wach|awake)\b\]?|wachzeit/i.test(h)) return { key: 'sleepAwake', mode: 'sleepAwake', header: h };
+        if (/\[?\b(total|gesamt|totalsleep)\b\]?|gesamtschlaf/i.test(h)) return { key: 'sleep', mode: 'sleepHours', header: h };
+        if (/\[?\b(core|kern|kernschlaf)\b\]?/i.test(h)) return { key: 'sleepCore', mode: 'sleepHours', header: h };
+        if (/\[?\b(deep|tief|tiefschlaf)\b\]?/i.test(h)) return { key: 'sleepDeep', mode: 'sleepHours', header: h };
+        if (/\[?\b(rem)\b\]?/i.test(h)) return { key: 'sleepRem', mode: 'sleepHours', header: h };
+        if (/\[?\b(asleep|schlafend|schlaf)\b\]?/i.test(h) && !/in\s*bed|im\s*bett/i.test(h)) return { key: 'sleepAsleep', mode: 'sleepHours', header: h };
+      }
+
+      // Single-metric CSVs where filename names the metric and column is "Qty" / "Avg" / "Value" / "Wert"
+      if (fl && /^(qty|value|wert|avg|count|sum|menge|total)$/i.test(hl)) {
+        if (/step|schritt/.test(fl)) return { key: 'steps', mode: 'sum', factor: 1 };
+        if (/active.?energy|aktive.?energie/.test(fl)) return { key: 'activeKcal', mode: 'sum', factor: eFactor };
+        if (/resting.?energy|basal.?energy|ruheenergie|ruheeintr/.test(fl)) return { key: 'basalKcal', mode: 'sum', factor: eFactor };
+        if (/resting.?heart|ruhepuls|ruheherz/.test(fl)) return { key: 'rhr', mode: 'avg', factor: 1 };
+        if (/variability|hrv|herzfrequenzvar/.test(fl)) return { key: 'hrv', mode: 'avg', factor: 1 };
+        if (/vo2/.test(fl)) return { key: 'vo2', mode: 'avg', factor: 1 };
+        if (/exercise.?time|trainings/.test(fl)) return { key: 'exerciseMin', mode: 'sum', factor: 1 };
+      }
+      return null;
+    }
+
+    function parseHealthAutoExportCSV(headers, rawRows, merge, fileName = '') {
+      const hLower = headers.map(h => h.toLowerCase());
+      let dIdx = hLower.findIndex(h => /^(date\/time|datum\/zeit|date|datum|timestamp|zeitstempel|start\s*date|startdatum|start)$/i.test(h));
+      if (dIdx === -1 && rawRows.length > 1 && parseFlexibleDate(rawRows[1][0])) dIdx = 0;
+      if (dIdx === -1) return null;
+
+      // Also detect Health Auto Export unsummarized Sleep segment CSV (Date/Start, End, Qty, Value)
+      const valColIdx = hLower.findIndex(h => h === 'value' || h === 'wert' || h === 'state' || h === 'status');
+      const qtyColIdx = hLower.findIndex(h => /^(qty|duration|dauer|menge)/.test(h));
+      const isSleepSegFile = (/sleep|schlaf/i.test(fileName) || headers.some(h => /sleep|schlaf/i.test(h))) && valColIdx !== -1 && qtyColIdx !== -1;
+
+      const mappedCols = [];
+      headers.forEach((h, idx) => {
+        if (idx === dIdx) return;
+        const m = matchWideHealthColumn(h, fileName);
+        if (m) mappedCols.push({ idx, ...m });
+      });
+
+      if (!mappedCols.length && !isSleepSegFile) return null;
+
+      const dayAcc = new Map(); // d -> { sums: {}, avgs: { k: {sum,count} }, sleepParts: {} }
+      const getAcc = (d) => {
+        let a = dayAcc.get(d);
+        if (!a) { a = { sums: {}, avgs: {}, sleepParts: {} }; dayAcc.set(d, a); }
+        return a;
+      };
+
+      const endIdx = hLower.findIndex(h => /^(end|enddate|end\s*date|ende)$/i.test(h));
+
+      for (const r of rawRows.slice(1)) {
+        if (!r || r.length <= dIdx) continue;
+        const rawDateStr = (r[dIdx] ?? '').trim();
+        const d = parseFlexibleDate(rawDateStr);
+        if (!d) continue;
+
+        if (isSleepSegFile) {
+          const stateStr = String(r[valColIdx] ?? '').trim().toLowerCase();
+          const qtyRaw = r[qtyColIdx];
+          if (!stateStr || qtyRaw === '' || qtyRaw == null) continue;
+          // Assign evening segments (>=18:00) to wake-up day when timestamp available
+          const endStr = endIdx !== -1 ? String(r[endIdx] ?? '').trim() : rawDateStr;
+          const endDay = parseFlexibleDate(endStr) || d;
+          const hrMatch = endStr.match(/\b(\d{1,2}):\d{2}/);
+          const wakeDay = (hrMatch && parseInt(hrMatch[1], 10) >= 18) ? dayNumToIso(isoToDayNum(endDay) + 1) : endDay;
+          const acc = getAcc(wakeDay);
+          if (/awake|wach/.test(stateStr)) {
+            const mins = parseAwakeToMinutes(qtyRaw, headers[qtyColIdx]);
+            if (mins !== null && mins > 0) acc.sums.sleepAwake = (acc.sums.sleepAwake || 0) + mins;
+          } else if (/core|kern|deep|tief|rem|asleep|schlaf|unspecified/.test(stateStr) && !/in\s*bed|im\s*bett/.test(stateStr)) {
+            const hrs = parseDurationToHours(qtyRaw, headers[qtyColIdx]);
+            if (hrs !== null && hrs > 0) acc.sums.sleep = (acc.sums.sleep || 0) + hrs;
+          }
+          continue;
+        }
+
+        const acc = getAcc(d);
+        for (const col of mappedCols) {
+          const rawVal = r[col.idx];
+          if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') continue;
+          if (col.mode === 'sleepHours') {
+            const hrs = parseDurationToHours(rawVal, col.header);
+            if (hrs === null || hrs <= 0) continue;
+            if (col.key === 'sleep') acc.sums.sleep = (acc.sums.sleep || 0) + hrs;
+            else acc.sleepParts[col.key] = (acc.sleepParts[col.key] || 0) + hrs;
+          } else if (col.mode === 'sleepAwake') {
+            const mins = parseAwakeToMinutes(rawVal, col.header);
+            if (mins === null || mins < 0) continue;
+            if (mins > 0) acc.sums.sleepAwake = (acc.sums.sleepAwake || 0) + mins;
+          } else {
+            const n = parseNum(rawVal);
+            if (n === null) continue;
+            const scaled = n * (col.factor || 1);
+            if (col.mode === 'sum') {
+              if (scaled > 0) acc.sums[col.key] = (acc.sums[col.key] || 0) + scaled;
+            } else {
+              if (scaled > 0) {
+                const cur = acc.avgs[col.key] || { sum: 0, count: 0 };
+                cur.sum += scaled; cur.count += 1;
+                acc.avgs[col.key] = cur;
+              }
+            }
+          }
+        }
+      }
+
+      const daysOut = [];
+      for (const [d, acc] of dayAcc.entries()) {
+        const obj = { d };
+        if (acc.sums.steps > 0) obj.steps = Math.round(acc.sums.steps);
+        if (acc.sums.activeKcal > 0) obj.activeKcal = Math.round(acc.sums.activeKcal);
+        if (acc.sums.basalKcal > 0) obj.basalKcal = Math.round(acc.sums.basalKcal);
+        if (acc.sums.totalKcal > 0) obj.totalKcal = Math.round(acc.sums.totalKcal);
+        else if (obj.activeKcal != null && obj.basalKcal != null) obj.totalKcal = Math.round(obj.activeKcal + obj.basalKcal);
+        if (acc.sums.exerciseMin > 0) obj.exerciseMin = Math.round(acc.sums.exerciseMin);
+
+        if (acc.sums.sleep > 0) {
+          obj.sleep = Math.round(acc.sums.sleep * 100) / 100;
+        } else {
+          const stageSum = (acc.sleepParts.sleepCore || 0) + (acc.sleepParts.sleepDeep || 0) + (acc.sleepParts.sleepRem || 0) + (acc.sleepParts.sleepAsleep || 0);
+          if (stageSum > 0) obj.sleep = Math.round(stageSum * 100) / 100;
+        }
+        if (acc.sums.sleepAwake > 0) obj.sleepAwake = Math.round(acc.sums.sleepAwake);
+
+        if (acc.avgs.rhr?.count) obj.rhr = Math.round(acc.avgs.rhr.sum / acc.avgs.rhr.count);
+        if (acc.avgs.hrv?.count) obj.hrv = Math.round(acc.avgs.hrv.sum / acc.avgs.hrv.count);
+        if (acc.avgs.vo2?.count) obj.vo2 = Math.round((acc.avgs.vo2.sum / acc.avgs.vo2.count) * 10) / 10;
+
+        if (Object.keys(obj).length > 1) daysOut.push(obj);
+      }
+
+      if (!daysOut.length) return null;
+      const res = mergeAppleHealthDays(daysOut, merge);
+      return { ...res, type: 'Health Auto Export' };
+    }
+
+    function importHealthAutoExportJSON(text, merge) {
+      let json;
+      try { json = JSON.parse(text); } catch (_) { return { type: 'unknown', added: 0 }; }
+      const metrics = json?.data?.metrics || json?.metrics;
+      if (!Array.isArray(metrics) || !metrics.length) return { type: 'unknown', added: 0 };
+
+      const dayAcc = new Map();
+      const getAcc = (d) => {
+        let a = dayAcc.get(d);
+        if (!a) { a = { sums: {}, avgs: {} }; dayAcc.set(d, a); }
+        return a;
+      };
+
+      for (const m of metrics) {
+        const name = String(m?.name || '').toLowerCase().replace(/[\s-]+/g, '_');
+        const units = String(m?.units || '').toLowerCase();
+        const data = Array.isArray(m?.data) ? m.data : [];
+        if (!data.length) continue;
+        const isKj = units === 'kj';
+
+        if (name === 'sleep_analysis') {
+          for (const pt of data) {
+            const dateStr = pt.date || pt.endDate || pt.end || pt.startDate || pt.start;
+            const d = parseFlexibleDate(dateStr);
+            if (!d) continue;
+            // Summarized object (totalSleep / core / deep / rem / awake in hours)
+            if (pt.totalSleep != null || pt.core != null || pt.deep != null || pt.rem != null || pt.awake != null || pt.asleep != null) {
+              const acc = getAcc(d);
+              const tot = pt.totalSleep != null ? Number(pt.totalSleep)
+                : ((Number(pt.core) || 0) + (Number(pt.deep) || 0) + (Number(pt.rem) || 0) + (Number(pt.asleep) || 0));
+              if (Number.isFinite(tot) && tot > 0) acc.sums.sleep = (acc.sums.sleep || 0) + tot;
+              const awk = Number(pt.awake);
+              if (Number.isFinite(awk) && awk > 0) acc.sums.sleepAwake = (acc.sums.sleepAwake || 0) + (units === 'min' ? awk : awk * 60);
+            } else if (pt.value != null && pt.qty != null) {
+              // Unsummarized sleep segment
+              const endStr = pt.endDate || pt.end || dateStr;
+              const endDay = parseFlexibleDate(endStr) || d;
+              const hrM = String(endStr).match(/\b(\d{1,2}):\d{2}/);
+              const wakeDay = (hrM && parseInt(hrM[1], 10) >= 18) ? dayNumToIso(isoToDayNum(endDay) + 1) : endDay;
+              const acc = getAcc(wakeDay);
+              const q = Number(pt.qty);
+              if (!Number.isFinite(q) || q <= 0) continue;
+              const vStr = String(pt.value).toLowerCase();
+              if (/awake|wach/.test(vStr)) acc.sums.sleepAwake = (acc.sums.sleepAwake || 0) + (units === 'min' ? q : q * 60);
+              else if (/core|deep|rem|asleep|unspecified/.test(vStr) && !/in\s*bed/.test(vStr)) {
+                acc.sums.sleep = (acc.sums.sleep || 0) + (units === 'min' ? q / 60 : q);
+              }
+            }
+          }
+          continue;
+        }
+
+        let target = null, mode = 'sum', factor = 1;
+        if (name === 'step_count') { target = 'steps'; mode = 'sum'; }
+        else if (name === 'active_energy' || name === 'active_energy_burned') { target = 'activeKcal'; mode = 'sum'; factor = isKj ? (1 / 4.184) : 1; }
+        else if (name === 'basal_energy_burned' || name === 'resting_energy') { target = 'basalKcal'; mode = 'sum'; factor = isKj ? (1 / 4.184) : 1; }
+        else if (name === 'resting_heart_rate') { target = 'rhr'; mode = 'avg'; }
+        else if (name === 'heart_rate_variability' || name === 'heart_rate_variability_sdnn') { target = 'hrv'; mode = 'avg'; }
+        else if (name === 'vo2_max') { target = 'vo2'; mode = 'avg'; }
+        else if (name === 'apple_exercise_time') { target = 'exerciseMin'; mode = 'sum'; }
+        if (!target) continue;
+
+        for (const pt of data) {
+          const d = parseFlexibleDate(pt.date || pt.startDate || pt.start);
+          const q = Number(pt.qty ?? pt.Avg ?? pt.value);
+          if (!d || !Number.isFinite(q) || q <= 0) continue;
+          const acc = getAcc(d);
+          const v = q * factor;
+          if (mode === 'sum') acc.sums[target] = (acc.sums[target] || 0) + v;
+          else {
+            const cur = acc.avgs[target] || { sum: 0, count: 0 };
+            cur.sum += v; cur.count += 1;
+            acc.avgs[target] = cur;
+          }
+        }
+      }
+
+      const daysOut = [];
+      for (const [d, acc] of dayAcc.entries()) {
+        const obj = { d };
+        if (acc.sums.steps > 0) obj.steps = Math.round(acc.sums.steps);
+        if (acc.sums.activeKcal > 0) obj.activeKcal = Math.round(acc.sums.activeKcal);
+        if (acc.sums.basalKcal > 0) obj.basalKcal = Math.round(acc.sums.basalKcal);
+        if (obj.activeKcal != null && obj.basalKcal != null) obj.totalKcal = Math.round(obj.activeKcal + obj.basalKcal);
+        if (acc.sums.exerciseMin > 0) obj.exerciseMin = Math.round(acc.sums.exerciseMin);
+        if (acc.sums.sleep > 0) obj.sleep = Math.round(acc.sums.sleep * 100) / 100;
+        if (acc.sums.sleepAwake > 0) obj.sleepAwake = Math.round(acc.sums.sleepAwake);
+        if (acc.avgs.rhr?.count) obj.rhr = Math.round(acc.avgs.rhr.sum / acc.avgs.rhr.count);
+        if (acc.avgs.hrv?.count) obj.hrv = Math.round(acc.avgs.hrv.sum / acc.avgs.hrv.count);
+        if (acc.avgs.vo2?.count) obj.vo2 = Math.round((acc.avgs.vo2.sum / acc.avgs.vo2.count) * 10) / 10;
+        if (Object.keys(obj).length > 1) daysOut.push(obj);
+      }
+      if (!daysOut.length) return { type: 'unknown', added: 0 };
+      const res = mergeAppleHealthDays(daysOut, merge);
+      return { ...res, type: 'Health Auto Export JSON' };
     }
 
     // =========================================================================
     // 9b. STREAMING ZIP / ZIP64 READER & APPLE HEALTH EXPORT.XML PARSER
     // =========================================================================
-    const ARCHIVE_SIGS_KEY = 'antigravity_fitness_archive_sigs_v1';
+    const ARCHIVE_SIGS_KEY = 'antigravity_fitness_archive_sigs_v2';
 
     function loadArchiveSigs() {
       try { return JSON.parse(localStorage.getItem(ARCHIVE_SIGS_KEY) || '{}'); } catch (_) { return {}; }
@@ -3998,20 +4287,50 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           return { ...res, type: 'Apple Health ZIP', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
         }
 
-        // Fallback: ZIP containing CSV files
-        const csvEntries = entries.filter(e => !e.name.startsWith('__MACOSX/') && /\.(csv|txt)$/i.test(e.name));
-        if (csvEntries.length) {
-          let totalImported = 0, totalAdded = 0;
+        // Health Auto Export / CSV & JSON files inside ZIP (supports single or multi-file archives)
+        const dataEntries = entries.filter(e =>
+          !e.name.startsWith('__MACOSX/') && !e.name.endsWith('/') && /\.(csv|txt|json)$/i.test(e.name)
+        );
+        if (dataEntries.length) {
+          dataEntries.sort((a, b) => a.name.localeCompare(b.name));
+          const beforeHealth = state.health.length;
+          let matchedFiles = 0, totalImported = 0, totalAdded = 0;
           const types = new Set();
-          for (const ce of csvEntries) {
-            const stream = await streamZipEntry(file, ce);
+          for (let i = 0; i < dataEntries.length; i++) {
+            const de = dataEntries[i];
+            if (onProgress && (i === 0 || i % 3 === 0 || i === dataEntries.length - 1)) {
+              onProgress(`⏳ ZIP wird eingelesen… ${i + 1} / ${dataEntries.length} Dateien (${de.name.split('/').pop()})`);
+            }
+            const stream = await streamZipEntry(file, de);
             const txt = await new Response(stream).text();
-            const r = importCSVText(txt, merge);
-            if (r.type !== 'unknown') { types.add(r.type); totalImported += r.total || 0; totalAdded += r.added || 0; }
+            const useMerge = i === 0 ? merge : true;
+            const r = de.name.toLowerCase().endsWith('.json')
+              ? importHealthAutoExportJSON(txt, useMerge)
+              : importCSVText(txt, useMerge, de.name);
+            if (r.type !== 'unknown') {
+              matchedFiles++;
+              types.add(r.type);
+              totalImported += r.total || 0;
+              totalAdded += r.added || 0;
+            }
           }
-          if (types.size) return { type: Array.from(types).join(' + '), total: totalImported, added: totalAdded };
+          if (types.size) {
+            const addedH = Math.max(state.health.length - beforeHealth, 0);
+            return {
+              type: Array.from(types).join(' + '),
+              total: state.health.length || totalImported,
+              added: addedH || totalAdded,
+              detail: `${matchedFiles} von ${dataEntries.length} Dateien ausgewertet (${state.health.length} Health-Tage gesamt)`
+            };
+          }
         }
         return { type: 'unknown', added: 0 };
+      }
+
+      if (lower.endsWith('.json')) {
+        if (onProgress) onProgress(`⏳ Health Auto Export JSON (${file.name}) wird eingelesen…`);
+        const txt = await file.text();
+        return importHealthAutoExportJSON(txt, merge);
       }
 
       if (lower.endsWith('.xml')) {
@@ -4027,7 +4346,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       const txt = await file.text();
-      return importCSVText(txt, merge);
+      return importCSVText(txt, merge, file.name);
     }
 
     // Import modal handlers
@@ -4083,7 +4402,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: Format nicht erkannt.`);
           } else {
             state.isCustomData = true;
-            if (/\.(zip|xml)$/i.test(file.name || '')) {
+            if (/\.(zip|xml|json)$/i.test(file.name || '')) {
               sigs[file.name] = `${file.size}:${file.lastModified || 0}`;
             }
             const extra = res.detail ? res.detail : `${res.total} Einträge gelesen, ${res.added} neu hinzugefügt`;
@@ -4174,7 +4493,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       document.getElementById('toast-x')?.addEventListener('click', () => el.classList.add('hidden'));
       clearTimeout(toastTimer);
       if (!persist) {
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 7000);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 8500);
       }
     }
 
@@ -4218,32 +4537,32 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const csvFiles = [];
       const archiveFiles = [];
       let icloudPending = 0;
-      for await (const [name, handle] of dirHandle.entries()) {
-        if (handle.kind === 'directory' && /apple_health/i.test(name)) {
-          // Also check unzipped apple_health_export/export.xml one level down
-          try {
-            for await (const [subName, subHandle] of handle.entries()) {
-              if (subHandle.kind === 'file' && /^export\.xml$/i.test(subName)) {
-                archiveFiles.push(await subHandle.getFile());
-              }
-            }
-          } catch (_) {}
-          continue;
+
+      const collectFromDir = async (dh, depth) => {
+        for await (const [name, handle] of dh.entries()) {
+          if (name.startsWith('.') && !name.endsWith('.icloud')) continue;
+          if (handle.kind === 'directory' && depth < 1) {
+            // Also scan one subfolder level (e.g. Health Auto Export / apple_health_export)
+            try { await collectFromDir(handle, depth + 1); } catch (_) {}
+            continue;
+          }
+          if (handle.kind !== 'file') continue;
+          if (name.endsWith('.icloud')) { icloudPending++; continue; }
+          const lower = name.toLowerCase();
+          if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
+            try { csvFiles.push(await handle.getFile()); } catch (_) {}
+          } else if (lower.endsWith('.zip') || lower.endsWith('.xml') || lower.endsWith('.json')) {
+            try { archiveFiles.push(await handle.getFile()); } catch (_) {}
+          }
         }
-        if (handle.kind !== 'file') continue;
-        if (name.endsWith('.icloud')) { icloudPending++; continue; }
-        const lower = name.toLowerCase();
-        if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
-          try { csvFiles.push(await handle.getFile()); } catch (_) {}
-        } else if (lower.endsWith('.zip') || lower.endsWith('.xml')) {
-          try { archiveFiles.push(await handle.getFile()); } catch (_) {}
-        }
-      }
+      };
+      await collectFromDir(dirHandle, 0);
+
       if (!csvFiles.length && !archiveFiles.length) {
         showSyncToast(
           icloudPending
             ? `Keine geladenen Dateien in „${esc(dirHandle.name)}“ (${icloudPending} noch in iCloud – kurz im Finder öffnen).`
-            : `Keine CSV-, XML- oder ZIP-Dateien im Ordner „${esc(dirHandle.name)}“ gefunden.`,
+            : `Keine CSV-, JSON-, XML- oder ZIP-Dateien im Ordner „${esc(dirHandle.name)}“ gefunden.`,
           true
         );
         return;
@@ -4257,8 +4576,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const beforeHealth = state.health.length;
       const beforeWaist = state.waist.length;
       let renphoFiles = 0, strongFiles = 0, healthFiles = 0, waistFiles = 0, skippedArchives = 0;
+      const warnings = [];
 
-      // Process Apple Health ZIP/XML archives first (skip unchanged archives if health data is already loaded)
+      // Process Apple Health / Health Auto Export ZIP, XML, JSON archives first
       const sigs = loadArchiveSigs();
       for (const f of archiveFiles) {
         const sig = `${f.size}:${f.lastModified || 0}`;
@@ -4268,14 +4588,18 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         }
         try {
           const res = await importFileSmart(f, true, (msg) => showSyncToast(msg, false, true));
-          if (res.type && res.type.startsWith('Apple Health')) {
-            healthFiles++;
-            sigs[f.name] = sig;
-          } else if (res.type !== 'unknown') {
+          if (res.type === 'unknown') {
+            warnings.push(`${f.name} (Format nicht erkannt)`);
+          } else {
+            if (/health/i.test(res.type)) healthFiles++;
+            else if (res.type === 'RENPHO') renphoFiles++;
+            else if (res.type === 'Strong') strongFiles++;
+            else if (res.type === 'Bauchumfang') waistFiles++;
+            else healthFiles++;
             sigs[f.name] = sig;
           }
         } catch (err) {
-          showSyncToast(`⚠️ ${esc(f.name)}: ${esc(err.message)}`, true);
+          warnings.push(`${f.name}: ${err.message}`);
         }
       }
       saveArchiveSigs(sigs);
@@ -4283,10 +4607,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       // Process CSVs afterwards so newer daily CSVs overlay cleanly without wiping full Health history
       for (const f of csvFiles) {
         const txt = await f.text();
-        const res = importCSVText(txt, true);
+        const res = importCSVText(txt, true, f.name);
         if (res.type === 'RENPHO') renphoFiles++;
         else if (res.type === 'Strong') strongFiles++;
-        else if (res.type === 'Apple Health') healthFiles++;
+        else if (res.type === 'Apple Health' || res.type === 'Health Auto Export') healthFiles++;
         else if (res.type === 'Bauchumfang') waistFiles++;
       }
       state.isCustomData = true;
@@ -4306,9 +4630,11 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const deltaStr = deltas.length ? ` · <strong>${deltas.join(', ')} neu</strong>` : ' · alles auf aktuellem Stand';
       const healthSummary = state.health.length ? `, ${state.health.length} Health-Tage` : '';
       const waistSummary = state.waist.length ? `, ${state.waist.length} Bauchumfang` : '';
-      const skipNote = skippedArchives ? ` (${skippedArchives} unveränderte ZIP übersprungen)` : '';
+      const skipNote = skippedArchives ? ` + ${skippedArchives} unveränderte Archive` : '';
+      const icloudNote = icloudPending ? ` · <strong>⚠️ ${icloudPending} noch in iCloud</strong>` : '';
+      const warnNote = warnings.length ? ` · <strong>⚠️ ${esc(warnings.join('; '))}</strong>` : '';
       showSyncToast(
-        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien${skipNote}): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}`
+        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien${skipNote}): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}${icloudNote}${warnNote}`
       );
     }
 
