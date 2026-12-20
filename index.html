@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline' https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js https://www.gstatic.com/antigravity/libs/tailwindcss/3.4.17/tailwindcss.min.js; frame-src 'none'; object-src 'none'"><script>(function(){var MAX_BLOBS=16,blobOrder=[],blobMap=typeof Map==="function"?new Map():null;var EXT_MIMES=[[".csv","text/csv"],[".tsv","text/tab-separated-values"],[".json","application/json"],[".txt","text/plain"],[".md","text/markdown"],[".svg","image/svg+xml"]];var winUrl=window.URL;var sched=typeof window.setTimeout==="function"?window.setTimeout.bind(window):setTimeout;if(blobMap&&winUrl&&typeof winUrl.createObjectURL==="function"){var origCreate=winUrl.createObjectURL;winUrl.createObjectURL=function(obj){var u=origCreate.apply(this,arguments);try{if(typeof u==="string"&&obj instanceof Blob){if(!blobMap.has(u)){blobOrder.push(u);while(blobOrder.length>MAX_BLOBS){var old=blobOrder.shift();if(old)blobMap.delete(old);}}blobMap.set(u,obj);}}catch(e){}return u;};if(typeof winUrl.revokeObjectURL==="function"){var origRevoke=winUrl.revokeObjectURL;winUrl.revokeObjectURL=function(u){if(typeof u==="string"){sched(function(){try{blobMap.delete(u);var idx=blobOrder.indexOf(u);if(idx!==-1)blobOrder.splice(idx,1);}catch(e){}},0);}return origRevoke.apply(this,arguments);};}}function hasUserActivation(){var ua=window.navigator&&window.navigator.userActivation;return Boolean(ua&&ua.isActive);}function inferMime(fileName){var low=String(fileName||"").trim().toLowerCase();for(var i=0;i<EXT_MIMES.length;i++){var e=EXT_MIMES[i][0];if(low.length>e.length&&low.slice(-e.length)===e)return EXT_MIMES[i][1];}return "";}function postDataUrl(dataUrl,fileName){if(typeof dataUrl!=="string"||dataUrl.slice(0,5).toLowerCase()!=="data:")return;window.parent.postMessage({type:"DOWNLOAD",dataUrl:dataUrl,fileName:fileName||""},"*");}function sendBlob(blob,fileName){if(!(blob instanceof Blob)||typeof FileReader!=="function")return;var bt=String(blob.type||"").trim().toLowerCase();if(!bt||bt==="application/octet-stream"){var inf=inferMime(fileName);if(inf){try{blob=new Blob([blob],{type:inf});}catch(e){}}}var reader=new FileReader();reader.onload=function(){if(typeof reader.result==="string")postDataUrl(reader.result,fileName);};try{reader.readAsDataURL(blob);}catch(e){}}function isDownloadAnchor(el){if(!el||el.nodeType!==1||typeof el.hasAttribute!=="function")return false;var tag=String(el.localName||el.tagName||"").toLowerCase();return (tag==="a"||tag==="area")&&el.hasAttribute("download");}function forwardAnchor(el){if(!isDownloadAnchor(el)||!hasUserActivation())return false;var rawHref=(el.getAttribute("href")||"").trim();if(!rawHref)return false;var scheme=rawHref.slice(0,5).toLowerCase();var fileName=el.getAttribute("download")||"";if(scheme==="data:"){postDataUrl(rawHref,fileName);return true;}if(scheme==="blob:"){var tracked=blobMap?blobMap.get(rawHref):null;if(tracked){sendBlob(tracked,fileName);return true;}if(typeof fetch==="function"){fetch(rawHref).then(function(r){return r.blob();}).then(function(b){sendBlob(b,fileName);}).catch(function(){});return true;}}return false;}function wrapClick(proto){if(!proto||typeof proto.click!=="function")return;var origClick=proto.click;proto.click=function(){if(forwardAnchor(this))return;return origClick.apply(this,arguments);};}var htmlProto=window.HTMLElement&&window.HTMLElement.prototype;var anchorProto=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;wrapClick(htmlProto);if(anchorProto&&Object.prototype.hasOwnProperty.call(anchorProto,"click")){wrapClick(anchorProto);}document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var path=typeof e.composedPath==="function"?e.composedPath():null;var link=null;if(path&&path.length){for(var i=0;i<path.length;i++){if(isDownloadAnchor(path[i])){link=path[i];break;}}}else{var n=e.target;while(n){if(isDownloadAnchor(n)){link=n;break;}n=n.parentElement||n.parentNode||null;}}if(link&&forwardAnchor(link)){e.preventDefault();}},true);})();</script><script>(function(){var h=document.head;if(!h||h.querySelector('link[data-host-fonts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-host-fonts','');l.href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap";h.appendChild(l);})();</script><link rel="stylesheet" data-host-fonts="" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&amp;family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&amp;family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&amp;display=swap"><script>(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();document.addEventListener('DOMContentLoaded',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});window.addEventListener('load',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fitness"></head><body class="bg-[var(--background)] text-[var(--foreground)] m-0 p-0 min-h-full">
+<html lang="de"><head><meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline' https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js https://www.gstatic.com/antigravity/libs/tailwindcss/3.4.17/tailwindcss.min.js https://www.gstatic.com/charts/loader.js https://www.gstatic.com/charts/51/ https://www.gstatic.com/charts/52/; frame-src 'none'; object-src 'none'"><script>(function(){var MAX_BLOBS=16,blobOrder=[],blobMap=typeof Map==="function"?new Map():null;var EXT_MIMES=[[".csv","text/csv"],[".tsv","text/tab-separated-values"],[".json","application/json"],[".txt","text/plain"],[".md","text/markdown"],[".svg","image/svg+xml"]];var winUrl=window.URL;var sched=typeof window.setTimeout==="function"?window.setTimeout.bind(window):setTimeout;if(blobMap&&winUrl&&typeof winUrl.createObjectURL==="function"){var origCreate=winUrl.createObjectURL;winUrl.createObjectURL=function(obj){var u=origCreate.apply(this,arguments);try{if(typeof u==="string"&&obj instanceof Blob){if(!blobMap.has(u)){blobOrder.push(u);while(blobOrder.length>MAX_BLOBS){var old=blobOrder.shift();if(old)blobMap.delete(old);}}blobMap.set(u,obj);}}catch(e){}return u;};if(typeof winUrl.revokeObjectURL==="function"){var origRevoke=winUrl.revokeObjectURL;winUrl.revokeObjectURL=function(u){if(typeof u==="string"){sched(function(){try{blobMap.delete(u);var idx=blobOrder.indexOf(u);if(idx!==-1)blobOrder.splice(idx,1);}catch(e){}},0);}return origRevoke.apply(this,arguments);};}}function hasUserActivation(){var ua=window.navigator&&window.navigator.userActivation;return Boolean(ua&&ua.isActive);}function inferMime(fileName){var low=String(fileName||"").trim().toLowerCase();for(var i=0;i<EXT_MIMES.length;i++){var e=EXT_MIMES[i][0];if(low.length>e.length&&low.slice(-e.length)===e)return EXT_MIMES[i][1];}return "";}function postDataUrl(dataUrl,fileName){if(typeof dataUrl!=="string"||dataUrl.slice(0,5).toLowerCase()!=="data:")return;window.parent.postMessage({type:"DOWNLOAD",dataUrl:dataUrl,fileName:fileName||""},"*");}function sendBlob(blob,fileName){if(!(blob instanceof Blob)||typeof FileReader!=="function")return;var bt=String(blob.type||"").trim().toLowerCase();if(!bt||bt==="application/octet-stream"){var inf=inferMime(fileName);if(inf){try{blob=new Blob([blob],{type:inf});}catch(e){}}}var reader=new FileReader();reader.onload=function(){if(typeof reader.result==="string")postDataUrl(reader.result,fileName);};try{reader.readAsDataURL(blob);}catch(e){}}function isDownloadAnchor(el){if(!el||el.nodeType!==1||typeof el.hasAttribute!=="function")return false;var tag=String(el.localName||el.tagName||"").toLowerCase();return (tag==="a"||tag==="area")&&el.hasAttribute("download");}function forwardAnchor(el){if(!isDownloadAnchor(el)||!hasUserActivation())return false;var rawHref=(el.getAttribute("href")||"").trim();if(!rawHref)return false;var scheme=rawHref.slice(0,5).toLowerCase();var fileName=el.getAttribute("download")||"";if(scheme==="data:"){postDataUrl(rawHref,fileName);return true;}if(scheme==="blob:"){var tracked=blobMap?blobMap.get(rawHref):null;if(tracked){sendBlob(tracked,fileName);return true;}if(typeof fetch==="function"){fetch(rawHref).then(function(r){return r.blob();}).then(function(b){sendBlob(b,fileName);}).catch(function(){});return true;}}return false;}function wrapClick(proto){if(!proto||typeof proto.click!=="function")return;var origClick=proto.click;proto.click=function(){if(forwardAnchor(this))return;return origClick.apply(this,arguments);};}var htmlProto=window.HTMLElement&&window.HTMLElement.prototype;var anchorProto=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;wrapClick(htmlProto);if(anchorProto&&Object.prototype.hasOwnProperty.call(anchorProto,"click")){wrapClick(anchorProto);}document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var path=typeof e.composedPath==="function"?e.composedPath():null;var link=null;if(path&&path.length){for(var i=0;i<path.length;i++){if(isDownloadAnchor(path[i])){link=path[i];break;}}}else{var n=e.target;while(n){if(isDownloadAnchor(n)){link=n;break;}n=n.parentElement||n.parentNode||null;}}if(link&&forwardAnchor(link)){e.preventDefault();}},true);})();</script><script>(function(){var h=document.head;if(!h||h.querySelector('link[data-host-fonts]'))return;var l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-host-fonts','');l.href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap";h.appendChild(l);})();</script><link rel="stylesheet" data-host-fonts="" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&amp;family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&amp;family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&amp;family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&amp;display=swap"><script>(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();document.addEventListener('DOMContentLoaded',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});window.addEventListener('load',function(){(function(){var t=window.tailwind=window.tailwind||{};if(!t.config){t.config={darkMode:'class'};}else if(t.config.darkMode!=='class'){t.config.darkMode='class';}})();});</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fitness"></head><body class="bg-[var(--background)] text-[var(--foreground)] m-0 p-0 min-h-full">
 
 
   <meta charset="UTF-8">
@@ -76,7 +76,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
 
   <!-- Global floating tooltip -->
-  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 285.922px; top: 552.047px;"></div>
+  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></div>
 
   <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
@@ -3425,7 +3425,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       // Detect dedicated Bauchumfang CSV (e.g. Datum,Bauchumfang(cm) or Date,Waist)
       const waistColIdx = headers.findIndex(h => /bauchumfang|taillenumfang|taille|waist/i.test(h));
       const dateColIdx = hLower.findIndex(h => h === 'datum' || h === 'date');
-      if (waistColIdx !== -1 && dateColIdx !== -1 && !headers.some(h => /gewicht\s*\(kg\)|weight\s*\(kg\)/i.test(h))) {
+      if (waistColIdx !== -1 && dateColIdx !== -1 && headers.length <= 4 && !headers.some(h => /gewicht\s*\(kg\)|weight\s*\(kg\)/i.test(h))) {
         const byDate = new Map(merge ? state.waist.map(x => [x.d, x]) : []);
         const prevCount = byDate.size;
         let parsedCount = 0;
@@ -3495,8 +3495,15 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return { type: 'Bauchumfang', total: parsedWaist, added: Math.max(state.waist.length - prevWaist, 0) };
       }
 
-      // Detect RENPHO
-      if (headers.some(h => /gewicht\s*\(kg\)|weight\s*\(kg\)|körperfettanteil|body fat/i.test(h))) {
+      // Skip Health Auto Export per-workout detail slices & non-metric files (e.g. Outdoor Spaziergang-Aktive Energie-20261120_122403.csv)
+      if (isHealthAutoExportNoiseFile(fileName)) {
+        return { type: 'ignored', added: 0 };
+      }
+
+      // Detect RENPHO (exclude wide Health Auto Export tables that also include Gewicht/Körperfettanteil columns)
+      const looksLikeHealthAutoExport = headers.some(h => /schrittz[aä]hlung|step\s*count|aktive\s*energie|active\s*energy|ruheeintr[aä]ge|ruheenergie|resting\s*energy|schlafanalyse|sleep\s*analysis/i.test(h))
+        || hLower.includes('datum/uhrzeit') || hLower.includes('date/time');
+      if (!looksLikeHealthAutoExport && headers.some(h => /gewicht\s*\(kg\)|weight\s*\(kg\)|körperfettanteil|body fat/i.test(h))) {
         const pick = (r, keys) => {
           for (const k of keys) if (r[k] !== undefined && r[k] !== '') return r[k];
           return null;
@@ -3596,13 +3603,22 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       // Detect Health Auto Export / Wide Apple Health CSV (DE & EN headers, combined or per-metric)
-      const isNotScaleOrWorkout = !headers.some(h => /name der übung|exercise name|körperfettanteil|body fat|muskelmasse/i.test(h));
+      const isNotScaleOrWorkout = !headers.some(h => /name der übung|exercise name|muskelmasse|skelettmuskel|körperwasseranteil|viszeralfett|muscle mass|body water/i.test(h));
       if (isNotScaleOrWorkout && headers.length >= 2) {
         const parsedHae = parseHealthAutoExportCSV(headers, rawRows, merge, fileName);
         if (parsedHae) return parsedHae;
       }
 
       return { type: 'unknown', added: 0 };
+    }
+
+    function isHealthAutoExportNoiseFile(fileName) {
+      const base = String(fileName || '').split('/').pop();
+      if (!base) return false;
+      if (/^(CycleTracking|ECG|HeartRateNotifications|Medications|Symptoms|StateOfMind|Workouts)-/i.test(base)) return true;
+      // Per-workout metric slices (e.g. Outdoor Spaziergang-Aktive Energie-20261120_122403.csv)
+      if (/-\d{8}_\d{6}\.(csv|txt|json)$/i.test(base)) return true;
+      return false;
     }
 
     function parseDurationToHours(raw, headerText) {
@@ -3647,9 +3663,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (/ruheenergie|ruheeintr[aä]ge|ruhekalorien|resting\s*energy|basal\s*energy/i.test(h)) return { key: 'basalKcal', mode: 'sum', factor: eFactor };
       if (/gesamtenergie|total\s*energy/i.test(h)) return { key: 'totalKcal', mode: 'sum', factor: eFactor };
       if (/ruhepuls|ruheherzfrequenz|resting\s*heart\s*rate|\brhr\b/i.test(h)) return { key: 'rhr', mode: 'avg', factor: 1 };
-      if (/herzfrequenzvariabilit|heart\s*rate\s*variability|\bhrv\b/i.test(h)) return { key: 'hrv', mode: 'avg', factor: 1 };
+      if (!/recovery\s*hrv/i.test(h) && /herzfrequenzvariabilit|heart\s*rate\s*variability|\bhrv\b/i.test(h)) return { key: 'hrv', mode: 'avg', factor: 1 };
       if (/vo2\s*max|vo₂\s*max/i.test(h)) return { key: 'vo2', mode: 'avg', factor: 1 };
-      if (/trainingsmin|trainingszeit|apple\s*exercise\s*time|exercise\s*time/i.test(h)) return { key: 'exerciseMin', mode: 'sum', factor: 1 };
 
       // Sleep Analysis columns (wide export or dedicated Sleep Analysis CSV)
       const isSleepCol = /schlafanalyse|sleep\s*analysis|gesamtschlaf|total\s*sleep|wachzeit/i.test(h) || /sleep|schlaf/.test(fl);
@@ -3670,14 +3685,13 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (/resting.?heart|ruhepuls|ruheherz/.test(fl)) return { key: 'rhr', mode: 'avg', factor: 1 };
         if (/variability|hrv|herzfrequenzvar/.test(fl)) return { key: 'hrv', mode: 'avg', factor: 1 };
         if (/vo2/.test(fl)) return { key: 'vo2', mode: 'avg', factor: 1 };
-        if (/exercise.?time|trainings/.test(fl)) return { key: 'exerciseMin', mode: 'sum', factor: 1 };
       }
       return null;
     }
 
     function parseHealthAutoExportCSV(headers, rawRows, merge, fileName = '') {
       const hLower = headers.map(h => h.toLowerCase());
-      let dIdx = hLower.findIndex(h => /^(date\/time|datum\/zeit|date|datum|timestamp|zeitstempel|start\s*date|startdatum|start)$/i.test(h));
+      let dIdx = hLower.findIndex(h => /^(date\/time|datum\/uhrzeit|datum\/zeit|date|datum|timestamp|zeitstempel|start\s*date|startdatum|start)$/i.test(h));
       if (dIdx === -1 && rawRows.length > 1 && parseFlexibleDate(rawRows[1][0])) dIdx = 0;
       if (dIdx === -1) return null;
 
@@ -3786,7 +3800,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       if (!daysOut.length) return null;
-      const res = mergeAppleHealthDays(daysOut, merge);
+      const res = mergeAppleHealthDays(daysOut, merge, mappedCols.length >= 4);
       return { ...res, type: 'Health Auto Export' };
     }
 
@@ -3883,14 +3897,14 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (Object.keys(obj).length > 1) daysOut.push(obj);
       }
       if (!daysOut.length) return { type: 'unknown', added: 0 };
-      const res = mergeAppleHealthDays(daysOut, merge);
+      const res = mergeAppleHealthDays(daysOut, merge, true);
       return { ...res, type: 'Health Auto Export JSON' };
     }
 
     // =========================================================================
     // 9b. STREAMING ZIP / ZIP64 READER & APPLE HEALTH EXPORT.XML PARSER
     // =========================================================================
-    const ARCHIVE_SIGS_KEY = 'antigravity_fitness_archive_sigs_v2';
+    const ARCHIVE_SIGS_KEY = 'antigravity_fitness_archive_sigs_v3';
 
     function loadArchiveSigs() {
       try { return JSON.parse(localStorage.getItem(ARCHIVE_SIGS_KEY) || '{}'); } catch (_) { return {}; }
@@ -4241,14 +4255,24 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return { days: daysOut, matchedRecords };
     }
 
-    function mergeAppleHealthDays(parsedDays, merge) {
+    function mergeAppleHealthDays(parsedDays, merge, replaceMatchingDays = false) {
       const byDate = new Map(merge ? state.health.map(h => [h.d, { ...h }]) : []);
       const prevDays = byDate.size;
       for (const dayObj of parsedDays) {
-        const cur = byDate.get(dayObj.d) || { d: dayObj.d };
-        Object.assign(cur, dayObj);
+        let cur;
+        if (replaceMatchingDays) {
+          const prev = byDate.get(dayObj.d);
+          cur = { ...dayObj };
+          // Keep existing steps only if the authoritative import has no steps for that day
+          if (cur.steps == null && prev && prev.steps != null) cur.steps = prev.steps;
+        } else {
+          cur = byDate.get(dayObj.d) || { d: dayObj.d };
+          Object.assign(cur, dayObj);
+        }
         if (cur.activeKcal != null && cur.basalKcal != null) {
           cur.totalKcal = Math.round(cur.activeKcal + cur.basalKcal);
+        } else if (replaceMatchingDays) {
+          delete cur.totalKcal;
         }
         byDate.set(dayObj.d, cur);
       }
@@ -4283,14 +4307,18 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               onProgress(`⏳ Apple Health wird eingelesen… ${Math.round(mb)}${totalMb} MB (${fmtInt.format(dCnt)} Tage)`);
             }
           });
-          const res = mergeAppleHealthDays(days, merge);
+          const res = mergeAppleHealthDays(days, merge, true);
           return { ...res, type: 'Apple Health ZIP', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
         }
 
-        // Health Auto Export / CSV & JSON files inside ZIP (supports single or multi-file archives)
-        const dataEntries = entries.filter(e =>
-          !e.name.startsWith('__MACOSX/') && !e.name.endsWith('/') && /\.(csv|txt|json)$/i.test(e.name)
+        // Health Auto Export / CSV & JSON files inside ZIP (skip per-workout detail slices & non-metric files)
+        const allDataEntries = entries.filter(e =>
+          !e.name.startsWith('__MACOSX/') && !e.name.endsWith('/') && /\.(csv|txt|json)$/i.test(e.name) && !isHealthAutoExportNoiseFile(e.name)
         );
+        // Prefer main HealthAutoExport / HealthMetrics summary files if present in the ZIP
+        const mainHaeEntries = allDataEntries.filter(e => /(^|\/)(HealthAutoExport|HealthMetrics)[^/]*\.(csv|json)$/i.test(e.name));
+        const dataEntries = mainHaeEntries.length ? mainHaeEntries : allDataEntries;
+
         if (dataEntries.length) {
           dataEntries.sort((a, b) => a.name.localeCompare(b.name));
           const beforeHealth = state.health.length;
@@ -4307,7 +4335,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             const r = de.name.toLowerCase().endsWith('.json')
               ? importHealthAutoExportJSON(txt, useMerge)
               : importCSVText(txt, useMerge, de.name);
-            if (r.type !== 'unknown') {
+            if (r.type !== 'unknown' && r.type !== 'ignored') {
               matchedFiles++;
               types.add(r.type);
               totalImported += r.total || 0;
@@ -4320,7 +4348,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               type: Array.from(types).join(' + '),
               total: state.health.length || totalImported,
               added: addedH || totalAdded,
-              detail: `${matchedFiles} von ${dataEntries.length} Dateien ausgewertet (${state.health.length} Health-Tage gesamt)`
+              detail: `${matchedFiles} Hauptdatei${matchedFiles === 1 ? '' : 'en'} ausgewertet (${state.health.length} Health-Tage gesamt)`
             };
           }
         }
@@ -4398,7 +4426,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       for (const file of fileList) {
         try {
           const res = await importFileSmart(file, merge, reportProgress);
-          if (res.type === 'unknown') {
+          if (res.type === 'ignored') {
+            msgs.push(`– <strong>${esc(file.name)}</strong>: Workout-Detaildatei übersprungen.`);
+          } else if (res.type === 'unknown') {
             msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: Format nicht erkannt.`);
           } else {
             state.isCustomData = true;
@@ -4547,6 +4577,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             continue;
           }
           if (handle.kind !== 'file') continue;
+          const cleanName = name.replace(/^\./, '').replace(/\.icloud$/i, '');
+          if (isHealthAutoExportNoiseFile(cleanName)) continue;
           if (name.endsWith('.icloud')) { icloudPending++; continue; }
           const lower = name.toLowerCase();
           if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
@@ -5090,8 +5122,11 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               if (tgt !== '' && tgt !== '_self') {
                 return;
               }
-              var rawHref = rawHrefOf(link);
-              var href = (rawHref || '').trim();
+              var rawHref = rawHrefOf(link) || '';
+              var hLo = 0, hHi = rawHref.length;
+              while (hLo < hHi && rawHref.charCodeAt(hLo) <= 32) { hLo++; }
+              while (hHi > hLo && rawHref.charCodeAt(hHi - 1) <= 32) { hHi--; }
+              var href = rawHref.slice(hLo, hHi);
               if (href.charAt(0) !== '#') {
                 return;
               }
@@ -5407,8 +5442,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             var IS_MAC = true;
             var SHIFTED_SYMBOL_TO_KEY = {"!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",":":";","\"":"'","\u003c":",",">":".","?":"/","~":"`"};
             var LOWER_CODE_TO_KEY = {"comma":",","period":".","slash":"/","semicolon":";","quote":"'","bracketleft":"[","bracketright":"]","backslash":"\\","minus":"-","equal":"=","backquote":"`"};
-            var findTextAnchorOffsets = (function(a,b,c){function d(p){return p===32||p>=9&&p<=13||p===160}function e(p){var q="",r=!1;for(let t=0;t<p.length;t++)d(p.charCodeAt(t))?(r||(q+=" "),r=!0):(q+=p[t],r=!1);return q}function g(p,q,r,t){if(!q)return-1;for(var u=Math.min(r.length,c)+Math.min(t.length,c),v=-1,w=-1,y=0;y<=p.length-q.length;){y=p.indexOf(q,y);if(y===-1)break;let C=0;for(var B=Math.min(r.length,y,c);C<B&&p.charCodeAt(y-1-C)===r.charCodeAt(r.length-1-C);)C++;B=y+q.length;let x=Math.min(t.length,p.length-B,c),z=0;for(;z<
-x&&p.charCodeAt(B+z)===t.charCodeAt(z);)z++;C+=z;if(C>w&&(w=C,v=y,C===u))break;y+=1}return v}function h(){if(k)return k;var p="",q=[],r=[];for(let t=0;t<a.length;t++){if(d(a.charCodeAt(t))){if(p.length>0&&p.charCodeAt(p.length-1)===32){r[r.length-1]=t;continue}p+=" "}else p+=a[t];q.push(t);r.push(t)}return k={text:p,start:q,end:r}}var k=null,l=[];for(let p=0;p<b.length;p++){var m=b[p],n=g(a,m.text,m.beforeText,m.afterText);if(n!==-1){l.push({start:n,end:n+m.text.length});continue}n=h();let q=e(m.text),
+            var findTextAnchorOffsets = (function(a,b,c){function d(p){return p===32||p>=9&&p<=13||p===160}function e(p){var q="",r=!1;for(let t=0;t<p.length;t++)d(p.charCodeAt(t))?(r||(q+=" "),r=!0):(q+=p[t],r=!1);return q}function g(p,q,r,t){if(!q)return-1;for(var u=Math.min(r.length,c)+Math.min(t.length,c),v=-1,w=-1,x=0;x<=p.length-q.length;){x=p.indexOf(q,x);if(x===-1)break;let C=0;for(var A=Math.min(r.length,x,c);C<A&&p.charCodeAt(x-1-C)===r.charCodeAt(r.length-1-C);)C++;A=x+q.length;let y=Math.min(t.length,p.length-A,c),z=0;for(;z<
+y&&p.charCodeAt(A+z)===t.charCodeAt(z);)z++;C+=z;if(C>w&&(w=C,v=x,C===u))break;x+=1}return v}function h(){if(k)return k;var p="",q=[],r=[];for(let t=0;t<a.length;t++){if(d(a.charCodeAt(t))){if(p.length>0&&p.charCodeAt(p.length-1)===32){r[r.length-1]=t;continue}p+=" "}else p+=a[t];q.push(t);r.push(t)}return k={text:p,start:q,end:r}}var k=null,l=[];for(let p=0;p<b.length;p++){var m=b[p],n=g(a,m.text,m.beforeText,m.afterText);if(n!==-1){l.push({start:n,end:n+m.text.length});continue}n=h();let q=e(m.text),
 r=e(m.beforeText);m=e(m.afterText);let t=g(n.text,q,r,m);t===-1&&q.trim()&&q.trim()!==q&&(q=q.trim(),t=g(n.text,q,r,m));l.push(t===-1?null:{start:n.start[t],end:n.end[t+q.length-1]+1})}return l});
             var anchors = [];
             var lastAnchorsJson = '';
