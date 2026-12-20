@@ -691,7 +691,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       isCustomData: false,
       tab: 'overview',
       range: 'phase2026',
-      overviewOverlay: 'bf', // 'bf' | 'mm' | 'steps' | 'none'
+      overviewOverlay: 'none', // 'none' | 'bf' | 'mm'
       overviewGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
       bodyMetric: 'w',       // 'w' | 'bf' | 'mm' | 'smm' | 'ffm' | 'wat' | 'bmr' | 'waist'
       bodyGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
@@ -712,17 +712,44 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       workoutGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
       workoutLimit: 30,
       goalGymPerWeek: 3,
-      goalScalePerWeek: 7
+      goalScalePerWeek: 7,
+      heightCm: 180,
+      weightMarkers: [], // [{ id, d: 'YYYY-MM-DD', label: '...' }]
+      showMarkerForm: false,
+      editingHeight: false
     };
 
     const GOALS_STORAGE_KEY = 'antigravity_fitness_goals_v1';
+    const HEIGHT_STORAGE_KEY = 'antigravity_fitness_height_cm_v1';
+    const MARKERS_STORAGE_KEY = 'antigravity_fitness_markers_v1';
+
     function loadGoals() {
       try {
         const raw = localStorage.getItem(GOALS_STORAGE_KEY);
-        if (!raw) return;
-        const g = JSON.parse(raw);
-        if (g.gym >= 1 && g.gym <= 7) state.goalGymPerWeek = Math.round(g.gym);
-        if (g.scale >= 1 && g.scale <= 7) state.goalScalePerWeek = Math.round(g.scale);
+        if (raw) {
+          const g = JSON.parse(raw);
+          if (g.gym >= 1 && g.gym <= 7) state.goalGymPerWeek = Math.round(g.gym);
+          if (g.scale >= 1 && g.scale <= 7) state.goalScalePerWeek = Math.round(g.scale);
+        }
+      } catch (_) {}
+      try {
+        const rawH = localStorage.getItem(HEIGHT_STORAGE_KEY);
+        if (rawH) {
+          const h = parseFloat(rawH);
+          if (Number.isFinite(h) && h >= 100 && h <= 250) state.heightCm = Math.round(h);
+        }
+      } catch (_) {}
+      try {
+        const rawM = localStorage.getItem(MARKERS_STORAGE_KEY);
+        if (rawM) {
+          const arr = JSON.parse(rawM);
+          if (Array.isArray(arr)) {
+            state.weightMarkers = arr
+              .filter(m => m && typeof m.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.d) && typeof m.label === 'string' && m.label.trim())
+              .map((m, idx) => ({ id: m.id || `m-${idx}-${m.d}`, d: m.d, label: m.label.trim().slice(0, 48) }))
+              .sort((a, b) => a.d.localeCompare(b.d));
+          }
+        }
       } catch (_) {}
     }
     function saveGoals() {
@@ -732,6 +759,216 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           scale: state.goalScalePerWeek
         }));
       } catch (_) {}
+    }
+    function saveHeight() {
+      try { localStorage.setItem(HEIGHT_STORAGE_KEY, String(state.heightCm)); } catch (_) {}
+    }
+    function saveMarkers() {
+      try { localStorage.setItem(MARKERS_STORAGE_KEY, JSON.stringify(state.weightMarkers)); } catch (_) {}
+    }
+
+    function fmtHoursHM(hrs) {
+      if (hrs == null || !Number.isFinite(hrs)) return '–';
+      const totalMin = Math.round(hrs * 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    // Rolling 14-day recovery traffic light (Green / Yellow / Red)
+    // Filter rule: RHR & HRV baseline ONLY uses strictly earlier days where sleep > 0 (Watch worn overnight)
+    function computeRecoveryStatus(refDateOverride = null) {
+      const sorted = [...state.health].sort((a, b) => a.d.localeCompare(b.d));
+      const candidates = sorted.filter(h =>
+        (!refDateOverride || h.d <= refDateOverride) &&
+        ((h.sleep != null && h.sleep > 0) || (h.rhr != null && h.rhr > 0) || (h.hrv != null && h.hrv > 0))
+      );
+      if (!candidates.length) {
+        return {
+          level: 'none',
+          emoji: '⚪',
+          shortLabel: 'Keine Health-Daten',
+          title: 'Keine Erholungsdaten geladen',
+          reason: 'Importiere Apple Health (Schlaf, Ruhepuls, HRV) für deine automatische Erholungs-Ampel.',
+          corridorText: '',
+          rhrBase: null,
+          hrvBase: null,
+          targetDay: null,
+          points: 0,
+          warnings: [],
+          escalated3Yellow: false
+        };
+      }
+
+      const calcMeanSd = (vals) => {
+        if (vals.length < 5) return null;
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const variance = vals.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / vals.length;
+        return { n: vals.length, avg, sd: Math.sqrt(variance) };
+      };
+
+      const evaluateDay = (dayObj) => {
+        // Strictly earlier days with Watch worn overnight (sleep > 0)
+        const priorNights = sorted.filter(h => h.d < dayObj.d && h.sleep != null && Number.isFinite(h.sleep) && h.sleep > 0);
+        const rhrVals = priorNights.filter(h => h.rhr != null && Number.isFinite(h.rhr) && h.rhr > 0).slice(-14).map(h => h.rhr);
+        const hrvVals = priorNights.filter(h => h.hrv != null && Number.isFinite(h.hrv) && h.hrv > 0).slice(-14).map(h => h.hrv);
+        const rhrBase = calcMeanSd(rhrVals);
+        const hrvBase = calcMeanSd(hrvVals);
+        const maxValidN = Math.max(rhrVals.length, hrvVals.length);
+
+        if (!rhrBase && !hrvBase) {
+          return {
+            level: 'building',
+            points: 0,
+            warnings: [],
+            rhrBase: null,
+            hrvBase: null,
+            validNightsCount: maxValidN,
+            dayObj
+          };
+        }
+
+        let points = 0;
+        const warnings = [];
+        const sleepShort = dayObj.sleep != null && Number.isFinite(dayObj.sleep) && dayObj.sleep > 0 && dayObj.sleep < 6.5;
+        const awakeLong = dayObj.sleepAwake != null && Number.isFinite(dayObj.sleepAwake) && dayObj.sleepAwake >= 90;
+        if (sleepShort || awakeLong) {
+          points++;
+          if (sleepShort && awakeLong) warnings.push(`Schlaf kurz (${fmtHoursHM(dayObj.sleep)}) & Wachzeit hoch (${Math.round(dayObj.sleepAwake)} min)`);
+          else if (sleepShort) warnings.push(`Schlaf kurz (${fmtHoursHM(dayObj.sleep)} < 6,5h)`);
+          else warnings.push(`Wachzeit hoch (${Math.round(dayObj.sleepAwake)} min ≥ 90m)`);
+        }
+
+        let rhrWarn = false, rhrThreshold = null;
+        if (rhrBase && dayObj.rhr != null && Number.isFinite(dayObj.rhr) && dayObj.rhr > 0) {
+          rhrThreshold = rhrBase.avg + Math.max(3, rhrBase.sd);
+          if (dayObj.rhr >= rhrThreshold) {
+            points++;
+            rhrWarn = true;
+            warnings.push(`RHR erhöht (${Math.round(dayObj.rhr)} ≥ ${fmt1.format(rhrThreshold)} bpm)`);
+          }
+        }
+
+        let hrvWarn = false, hrvThreshold = null;
+        if (hrvBase && dayObj.hrv != null && Number.isFinite(dayObj.hrv) && dayObj.hrv > 0) {
+          hrvThreshold = hrvBase.avg - Math.max(6, hrvBase.sd);
+          if (dayObj.hrv <= hrvThreshold) {
+            points++;
+            hrvWarn = true;
+            warnings.push(`HRV gedrückt (${Math.round(dayObj.hrv)} ≤ ${fmt1.format(hrvThreshold)} ms)`);
+          }
+        }
+
+        const level = points === 0 ? 'green' : (points === 1 ? 'yellow' : 'red');
+        return {
+          level,
+          points,
+          warnings,
+          sleepShort,
+          awakeLong,
+          rhrWarn,
+          hrvWarn,
+          rhrBase: rhrBase ? { ...rhrBase, threshold: rhrThreshold } : null,
+          hrvBase: hrvBase ? { ...hrvBase, threshold: hrvThreshold } : null,
+          validNightsCount: Math.max(rhrBase ? rhrBase.n : 0, hrvBase ? hrvBase.n : 0),
+          dayObj
+        };
+      };
+
+      const targetIdx = candidates.length - 1;
+      const cur = evaluateDay(candidates[targetIdx]);
+      const dayObj = cur.dayObj;
+
+      // Check 3 consecutive days yellow -> escalate to red
+      let escalated3Yellow = false;
+      if (cur.level === 'yellow' && targetIdx >= 2) {
+        const p1 = evaluateDay(candidates[targetIdx - 1]);
+        const p2 = evaluateDay(candidates[targetIdx - 2]);
+        if (p1.level === 'yellow' && p2.level === 'yellow') {
+          cur.level = 'red';
+          escalated3Yellow = true;
+        }
+      }
+
+      // Build human-readable 1-sentence reason
+      const reasonParts = [];
+      if (dayObj.sleep != null && dayObj.sleep > 0) {
+        const awTxt = dayObj.sleepAwake != null && dayObj.sleepAwake >= 90 ? ` (Wach ${Math.round(dayObj.sleepAwake)} min)` : '';
+        reasonParts.push(`Schlaf ${fmtHoursHM(dayObj.sleep)}${awTxt}`);
+      }
+      if (dayObj.rhr != null && dayObj.rhr > 0) {
+        let rhrDesc = 'im Korridor';
+        if (cur.rhrWarn) rhrDesc = 'über Korridor';
+        else if (cur.rhrBase) {
+          const diff = dayObj.rhr - cur.rhrBase.avg;
+          if (diff >= 1.5) rhrDesc = 'leicht über Ø';
+          else if (diff <= -1.5) rhrDesc = 'entspannt unter Ø';
+        }
+        reasonParts.push(`RHR ${Math.round(dayObj.rhr)} bpm${cur.rhrBase ? ' ' + rhrDesc : ''}`);
+      }
+      if (dayObj.hrv != null && dayObj.hrv > 0) {
+        let hrvDesc = 'im Korridor';
+        if (cur.hrvWarn) hrvDesc = 'unter Korridor';
+        else if (cur.hrvBase) {
+          const diff = dayObj.hrv - cur.hrvBase.avg;
+          if (diff <= -3) hrvDesc = 'leicht unter Ø';
+          else if (diff >= 3) hrvDesc = 'stark über Ø';
+        }
+        reasonParts.push(`HRV ${Math.round(dayObj.hrv)} ms${cur.hrvBase ? ' ' + hrvDesc : ''}`);
+      }
+      if (escalated3Yellow) reasonParts.push('3 Tage in Folge gelb');
+
+      const corridorParts = [];
+      if (cur.rhrBase) {
+        const lo = Math.round(cur.rhrBase.avg - cur.rhrBase.sd);
+        const hi = Math.round(cur.rhrBase.avg + cur.rhrBase.sd);
+        corridorParts.push(`RHR ${lo}–${hi} bpm (Ø ${fmt1.format(cur.rhrBase.avg)} ± ${fmt1.format(cur.rhrBase.sd)}, Warn ≥ ${fmt1.format(cur.rhrBase.avg + Math.max(3, cur.rhrBase.sd))})`);
+      }
+      if (cur.hrvBase) {
+        const lo = Math.round(cur.hrvBase.avg - cur.hrvBase.sd);
+        const hi = Math.round(cur.hrvBase.avg + cur.hrvBase.sd);
+        corridorParts.push(`HRV ${lo}–${hi} ms (Ø ${fmt1.format(cur.hrvBase.avg)} ± ${fmt1.format(cur.hrvBase.sd)}, Warn ≤ ${fmt1.format(cur.hrvBase.avg - Math.max(6, cur.hrvBase.sd))})`);
+      }
+
+      const metaMap = {
+        green: {
+          emoji: '🟢',
+          shortLabel: 'Grün · Erholt',
+          title: 'Grün — Erholt',
+          color: 'var(--success)'
+        },
+        yellow: {
+          emoji: '🟡',
+          shortLabel: 'Gelb · Etwas belastet',
+          title: 'Gelb — Etwas belastet (normal nach hartem Training oder kurzer Nacht)',
+          color: 'var(--warning)'
+        },
+        red: {
+          emoji: '🔴',
+          shortLabel: 'Rot · Erholung priorisieren',
+          title: 'Rot — Tempo rausnehmen / Erholung priorisieren',
+          color: 'var(--error)'
+        },
+        building: {
+          emoji: '⚪',
+          shortLabel: 'Baseline wird aufgebaut',
+          title: 'Baseline wird aufgebaut',
+          color: 'var(--muted-foreground)'
+        }
+      };
+      const meta = metaMap[cur.level] || metaMap.building;
+      const reason = cur.level === 'building'
+        ? `Aktuell ${cur.validNightsCount} von 5 benötigten Nächten mit Watch-Schlafdaten für deine persönliche Baseline${reasonParts.length ? ` (${reasonParts.join(' · ')})` : ''}.`
+        : reasonParts.join(' · ');
+
+      return {
+        ...cur,
+        ...meta,
+        targetDay: dayObj.d,
+        reason,
+        corridorText: corridorParts.join(' · '),
+        escalated3Yellow
+      };
     }
 
     function hydrateWorkouts(rawPayload) {
@@ -1071,39 +1308,69 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           return `<rect x="${(xx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${color}" opacity="0.32" data-workout-click="${wk.id}" data-tip="${tip}" class="cursor-pointer hover:opacity-60 transition" />`;
         }).join('');
 
-        const maPts = scale.map((s, i) => {
-          const win = scale.slice(Math.max(0, i - 4), i + 1);
-          const avg = win.reduce((acc, x) => acc + x.w, 0) / win.length;
-          return `${xForDay(s.d).toFixed(1)},${yForW(avg).toFixed(1)}`;
-        }).join(' ');
+        // Rolling 7-day average per calendar day using full state.scale for accurate window starts
+        const allScaleFull = state.scale;
+        const avg7ForDay = (iso) => {
+          const endDn = isoToDayNum(iso);
+          const startIso = dayNumToIso(endDn - 6);
+          const win = allScaleFull.filter(x => x.d >= startIso && x.d <= iso && x.w != null);
+          return win.length ? win.reduce((acc, x) => acc + x.w, 0) / win.length : null;
+        };
+        const scaleWithAvg = scale.map(s => ({ ...s, avg7: avg7ForDay(s.d) ?? s.w }));
 
-        const linePts = scale.map(s => `${xForDay(s.d).toFixed(1)},${yForW(s.w).toFixed(1)}`).join(' ');
-        const firstX = xForDay(scale[0].d).toFixed(1);
-        const lastX = xForDay(scale[scale.length - 1].d).toFixed(1);
+        const avg7Pts = scaleWithAvg.map(s => `${xForDay(s.d).toFixed(1)},${yForW(s.avg7).toFixed(1)}`).join(' ');
+        const rawLinePts = scaleWithAvg.map(s => `${xForDay(s.d).toFixed(1)},${yForW(s.w).toFixed(1)}`).join(' ');
+        const firstX = xForDay(scaleWithAvg[0].d).toFixed(1);
+        const lastX = xForDay(scaleWithAvg[scaleWithAvg.length - 1].d).toFixed(1);
         const baseY = (pad.top + plotH).toFixed(1);
-        const areaPts = `${firstX},${baseY} ${linePts} ${lastX},${baseY}`;
+        const areaPts = `${firstX},${baseY} ${avg7Pts} ${lastX},${baseY}`;
+
+        // Optional event markers within visible day range
+        const markersSvg = (state.weightMarkers || [])
+          .filter(m => {
+            const dn = isoToDayNum(m.d);
+            return dn >= minDay && dn <= maxDay;
+          })
+          .map(m => {
+            const mx = xForDay(m.d);
+            const shortLbl = m.label.length > 18 ? m.label.slice(0, 17) + '…' : m.label;
+            const anchor = mx > width - pad.right - 80 ? 'end' : (mx < pad.left + 80 ? 'start' : 'middle');
+            const tx = anchor === 'end' ? mx - 4 : (anchor === 'start' ? mx + 4 : mx);
+            const mTip = esc(`<div class="font-semibold">${esc(m.label)}</div><div class="text-[var(--muted-foreground)] num mt-0.5">${fmtWeekdayDate(m.d)}</div>`);
+            return `
+              <g data-tip="${mTip}" class="cursor-default">
+                <line x1="${mx.toFixed(1)}" y1="${pad.top}" x2="${mx.toFixed(1)}" y2="${(pad.top + plotH).toFixed(1)}" stroke="var(--chart-5)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8" />
+                <circle cx="${mx.toFixed(1)}" cy="${pad.top}" r="3" fill="var(--chart-5)" />
+                <text x="${tx.toFixed(1)}" y="${(pad.top - 7).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="var(--chart-5)">${esc(shortLbl)}</text>
+                <line x1="${mx.toFixed(1)}" y1="${pad.top}" x2="${mx.toFixed(1)}" y2="${(pad.top + plotH).toFixed(1)}" stroke="transparent" stroke-width="12" />
+              </g>
+            `;
+          }).join('');
 
         const workoutByDay = new Map();
         workouts.forEach(w => workoutByDay.set(w.d, w));
 
-        const dotsSvg = scale.map((s, idx) => {
+        const dotsSvg = scaleWithAvg.map((s, idx) => {
           const xx = xForDay(s.d);
-          const yy = yForW(s.w);
-          const prev = idx > 0 ? scale[idx - 1] : null;
+          const yyRaw = yForW(s.w);
+          const yyAvg = yForW(s.avg7);
+          const prev = idx > 0 ? scaleWithAvg[idx - 1] : null;
           const dw = prev ? s.w - prev.w : null;
           const wk = workoutByDay.get(s.d);
           const tip = esc(`
-            <div class="font-semibold mb-1">${fmtWeekdayDate(s.d)} (${s.t})</div>
+            <div class="font-semibold mb-1">${fmtWeekdayDate(s.d)}${s.t ? ` (${s.t})` : ''}</div>
             <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 num">
-              <span class="text-[var(--muted-foreground)]">Gewicht:</span><span class="text-right font-medium">${fmt2.format(s.w)} kg ${dw !== null ? `(${fmtSigned(dw, 2)})` : ''}</span>
-              <span class="text-[var(--muted-foreground)]">Körperfett:</span><span class="text-right">${fmt1.format(s.bf)} % (${fmt2.format(s.bfm)} kg)</span>
-              <span class="text-[var(--muted-foreground)]">Muskelmasse:</span><span class="text-right">${fmt2.format(s.mm)} kg</span>
+              <span class="text-[var(--muted-foreground)]">7-Tage-Ø:</span><span class="text-right font-semibold text-[var(--chart-1)]">${fmt2.format(s.avg7)} kg</span>
+              <span class="text-[var(--muted-foreground)]">Tagesgewicht:</span><span class="text-right">${fmt2.format(s.w)} kg ${dw !== null ? `(${fmtSigned(dw, 2)})` : ''}</span>
+              ${overlayKey === 'bf' && s.bf != null ? `<span class="text-[var(--muted-foreground)]">Körperfett:</span><span class="text-right">${fmt1.format(s.bf)} %</span>` : ''}
+              ${overlayKey === 'mm' && s.mm != null ? `<span class="text-[var(--muted-foreground)]">Muskelmasse:</span><span class="text-right">${fmt2.format(s.mm)} kg</span>` : ''}
             </div>
             ${wk ? `<div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[var(--primary)] font-medium">Training: ${esc(wk.name)} · ${fmtInt.format(Math.round(wk.totalVol))} kg</div>` : ''}
           `);
           return `
-            <circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2.2" />
-            <circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="12" fill="transparent" data-tip="${tip}" class="cursor-pointer" />
+            <circle cx="${xx.toFixed(1)}" cy="${yyRaw.toFixed(1)}" r="2.8" fill="var(--chart-1)" opacity="0.48" />
+            <circle cx="${xx.toFixed(1)}" cy="${yyAvg.toFixed(1)}" r="12" fill="transparent" data-tip="${tip}" class="cursor-pointer" />
+            <circle cx="${xx.toFixed(1)}" cy="${yyRaw.toFixed(1)}" r="10" fill="transparent" data-tip="${tip}" class="cursor-pointer" />
           `;
         }).join('');
 
@@ -1111,7 +1378,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="block w-full overflow-visible">
             <defs>
               <linearGradient id="ovWeightGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.18" />
+                <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.16" />
                 <stop offset="100%" stop-color="var(--chart-1)" stop-opacity="0.0" />
               </linearGradient>
             </defs>
@@ -1119,10 +1386,11 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             ${rightAxisSvg}
             ${xTicksSvg}
             ${workoutBarsSvg}
+            ${markersSvg}
             <polygon points="${areaPts}" fill="url(#ovWeightGrad)" />
-            <polyline fill="none" stroke="var(--chart-1)" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.45" points="${maPts}" />
+            <polyline fill="none" stroke="var(--chart-1)" stroke-width="1.2" opacity="0.28" stroke-linejoin="round" points="${rawLinePts}" />
             ${overlaySvg}
-            <polyline fill="none" stroke="var(--chart-1)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />
+            <polyline fill="none" stroke="var(--chart-1)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="${avg7Pts}" />
             ${dotsSvg}
           </svg>
         `;
@@ -1207,6 +1475,24 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="var(--chart-3)" opacity="0.34" data-tip="${tip}" class="cursor-pointer hover:opacity-60 transition" />`;
         }).join('');
 
+        // Optional event markers mapped to matching weekly/monthly buckets
+        const keyIndexMap = new Map(keys.map((k, i) => [k, i]));
+        const aggMarkersSvg = (state.weightMarkers || [])
+          .map(m => ({ m, idx: keyIndexMap.get(getBucketKey(m.d, granularity)) }))
+          .filter(x => x.idx !== undefined)
+          .map(({ m, idx }) => {
+            const mx = xForIdx(idx);
+            const shortLbl = m.label.length > 18 ? m.label.slice(0, 17) + '…' : m.label;
+            const mTip = esc(`<div class="font-semibold">${esc(m.label)}</div><div class="text-[var(--muted-foreground)] num mt-0.5">${fmtWeekdayDate(m.d)}</div>`);
+            return `
+              <g data-tip="${mTip}" class="cursor-default">
+                <line x1="${mx.toFixed(1)}" y1="${pad.top}" x2="${mx.toFixed(1)}" y2="${(pad.top + plotH).toFixed(1)}" stroke="var(--chart-5)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.8" />
+                <circle cx="${mx.toFixed(1)}" cy="${pad.top}" r="3" fill="var(--chart-5)" />
+                <text x="${mx.toFixed(1)}" y="${(pad.top - 7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--chart-5)">${esc(shortLbl)}</text>
+              </g>
+            `;
+          }).join('');
+
         const scalePtsList = keys.map((k, i) => ({ k, i, s: scaleByKey.get(k) })).filter(x => x.s && x.s.w != null);
         const linePts = scalePtsList.map(x => `${xForIdx(x.i).toFixed(1)},${yForW(x.s.w).toFixed(1)}`).join(' ');
         const baseY = (pad.top + plotH).toFixed(1);
@@ -1228,8 +1514,6 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 num">
               <span class="text-[var(--muted-foreground)]">Ø Gewicht:</span><span class="text-right font-medium">${fmt2.format(s.w)} kg ${dw !== null ? `(${fmtSigned(dw, 2)})` : ''}</span>
               <span class="text-[var(--muted-foreground)]">Spanne:</span><span class="text-right">${fmt2.format(Math.min(...ws))}–${fmt2.format(Math.max(...ws))} kg</span>
-              <span class="text-[var(--muted-foreground)]">Ø Körperfett:</span><span class="text-right">${fmt1.format(s.bf)} %</span>
-              <span class="text-[var(--muted-foreground)]">Ø Muskelmasse:</span><span class="text-right">${fmt2.format(s.mm)} kg</span>
             </div>
             ${wk ? `<div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[var(--primary)] font-medium num">Training: ${wk.count}× · ${fmtInt.format(Math.round(wk.vol))} kg</div>` : ''}
           `);
@@ -1252,9 +1536,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             ${rightAxisSvg}
             ${xTicksSvg}
             ${barsSvg}
+            ${aggMarkersSvg}
             ${areaPts ? `<polygon points="${areaPts}" fill="url(#ovWeightGradAgg)" />` : ''}
             ${overlaySvg}
-            ${scalePtsList.length > 1 ? `<polyline fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />` : ''}
+            ${scalePtsList.length > 1 ? `<polyline fill="none" stroke="var(--chart-1)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="${linePts}" />` : ''}
             ${dotsSvg}
           </svg>
         `;
@@ -1571,23 +1856,35 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     // =========================================================================
     function renderOverview() {
       const main = document.getElementById('app-main');
-      const { bounds, scale, workouts, health } = getFilteredData();
-      const latestScale = state.scale[state.scale.length - 1];
-      const firstScaleInRange = scale[0] || state.scale[0];
-      const lastScaleInRange = scale[scale.length - 1] || latestScale;
+      const { bounds, scale, workouts } = getFilteredData();
+      const latestScale = state.scale.length ? state.scale[state.scale.length - 1] : null;
+      const lastScaleInRange = scale.length ? scale[scale.length - 1] : latestScale;
 
-      const wDelta = (firstScaleInRange && lastScaleInRange && scale.length > 1)
-        ? lastScaleInRange.w - firstScaleInRange.w : null;
-      const bfDelta = (firstScaleInRange && lastScaleInRange && scale.length > 1)
-        ? lastScaleInRange.bf - firstScaleInRange.bf : null;
-      const mmDelta = (firstScaleInRange && lastScaleInRange && scale.length > 1)
-        ? lastScaleInRange.mm - firstScaleInRange.mm : null;
+      // True calendar 7-day rolling weight average vs previous 7-day average
+      let avg7w = null, prevAvg7w = null, avg7wDelta = null, dayDeltaW = null;
+      if (lastScaleInRange) {
+        const anchorDn = isoToDayNum(lastScaleInRange.d);
+        const cur7 = state.scale.filter(s => s.d >= dayNumToIso(anchorDn - 6) && s.d <= lastScaleInRange.d && s.w != null);
+        const prev7 = state.scale.filter(s => s.d >= dayNumToIso(anchorDn - 13) && s.d <= dayNumToIso(anchorDn - 7) && s.w != null);
+        avg7w = cur7.length ? cur7.reduce((a, b) => a + b.w, 0) / cur7.length : lastScaleInRange.w;
+        prevAvg7w = prev7.length ? prev7.reduce((a, b) => a + b.w, 0) / prev7.length : null;
+        if (avg7w != null && prevAvg7w != null) avg7wDelta = avg7w - prevAvg7w;
+        const idxInAll = state.scale.findIndex(s => s.d === lastScaleInRange.d);
+        if (idxInAll > 0) dayDeltaW = lastScaleInRange.w - state.scale[idxInAll - 1].w;
+      }
 
-      // 7-day average weight
-      const recent7 = state.scale.slice(-7);
-      const avg7w = recent7.length ? recent7.reduce((s, x) => s + x.w, 0) / recent7.length : null;
+      // Bauchumfang + WHtR (Waist-to-Height Ratio, target < 0.50)
+      const latestWaist = state.waist.length ? state.waist[state.waist.length - 1] : null;
+      const firstWaist = state.waist.length > 1 ? state.waist[0] : null;
+      const waistDelta = (latestWaist && firstWaist) ? latestWaist.cm - firstWaist.cm : null;
+      const whtr = (latestWaist && state.heightCm > 0) ? latestWaist.cm / state.heightCm : null;
+      const whtrColor = whtr == null ? 'text-[var(--muted-foreground)]'
+        : whtr < 0.50 ? 'text-[var(--success)]'
+        : whtr <= 0.55 ? 'text-[var(--warning)]'
+        : 'text-[var(--error)]';
+      const waistByDay = new Map(state.waist.map(x => [x.d, x]));
 
-      // Workout KPIs
+      // Workout KPIs & Gym Streak
       const totalVol = workouts.reduce((s, w) => s + w.totalVol, 0);
       const totalSets = workouts.reduce((s, w) => s + w.totalSets, 0);
       const avgDur = workouts.length ? workouts.reduce((s, w) => s + w.dur, 0) / workouts.length : 0;
@@ -1595,24 +1892,21 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         ? Math.max((isoToDayNum(workouts[workouts.length - 1].d) - isoToDayNum(workouts[0].d) + 1) / 7, 1)
         : 1;
       const wkPerWeek = workouts.length / spanWeeks;
+      const consistency = computeConsistencyData();
 
-      // Apple Health step KPIs (when loaded)
-      const stepDays = health.filter(h => h.steps != null && h.steps > 0);
-      const avgSteps = stepDays.length ? stepDays.reduce((a, b) => a + b.steps, 0) / stepDays.length : null;
-      const totalSteps = stepDays.reduce((a, b) => a + b.steps, 0);
+      // Recovery Traffic Light + 7-day completed Steps (excluding incomplete calendar today)
+      const recovery = computeRecoveryStatus();
+      const todayStr = todayIso();
+      const completedStepDays = state.health.filter(h => h.d !== todayStr && h.steps != null && h.steps > 0);
+      const last7Steps = completedStepDays.slice(-7);
+      const avgSteps7 = last7Steps.length ? last7Steps.reduce((a, b) => a + b.steps, 0) / last7Steps.length : null;
       const healthByDay = new Map(state.health.map(h => [h.d, h]));
-
-      // Bauchumfang KPI (when available)
-      const latestWaist = state.waist.length ? state.waist[state.waist.length - 1] : null;
-      const firstWaist = state.waist.length > 1 ? state.waist[0] : null;
-      const waistDelta = (latestWaist && firstWaist) ? latestWaist.cm - firstWaist.cm : null;
-      const waistByDay = new Map(state.waist.map(x => [x.d, x]));
 
       // Progress insights in current range
       const progressions = getTopProgressions(workouts).filter(p => p.pct > 0).slice(0, 5);
       const recentWorkouts = [...workouts].reverse().slice(0, 6);
 
-      // Build activity calendar strip (last 16 weeks or current range)
+      // 10-week compact calendar heatmap ending at bounds.end
       const latestDay = isoToDayNum(bounds.end);
       const wkDayMap = new Map();
       state.workouts.forEach(w => {
@@ -1621,7 +1915,6 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       });
       const scaleDaySet = new Set(state.scale.map(s => s.d));
 
-      // 10-week compact calendar heatmap ending at bounds.end
       const endDt = new Date(bounds.end + 'T12:00:00Z');
       const endDow = (endDt.getUTCDay() + 6) % 7; // 0=Mon..6=Sun
       const totalWeeks = 10;
@@ -1664,89 +1957,108 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const showScaleCombo = scale.length >= 1 && (state.overviewGranularity !== 'daily' || ovSpanDays <= 90);
       const ovSubText = showScaleCombo
         ? (state.overviewGranularity === 'daily'
-          ? 'Linie: tägliches Morgengewicht (gestrichelt: 5-Tage-Schnitt) · Balken: Workout-Volumen (klickbar)'
+          ? 'Hauptlinie: 7-Tage-Durchschnitt · Punkte: Tagesgewicht · Balken: Workout-Volumen (klickbar)'
           : state.overviewGranularity === 'weekly'
             ? 'Linie: wöchentlicher Ø Gewicht · Balken: wöchentliches Trainingsvolumen'
             : 'Linie: monatlicher Ø Gewicht · Balken: monatliches Trainingsvolumen')
         : `${bounds.label} · ${workouts.length} Einheiten (${state.overviewGranularity === 'daily' ? 'täglich' : state.overviewGranularity === 'weekly' ? 'wöchentlich' : 'monatlich'})`;
 
-      const hasStepsKpi = avgSteps !== null;
-      const hasWaistKpi = latestWaist !== null;
-      const kpiCount = 5 + (hasWaistKpi ? 1 : 0) + (hasStepsKpi ? 1 : 0);
-      const kpiGridClass = kpiCount === 7
-        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-        : kpiCount === 6
-          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
-          : 'grid-cols-2 lg:grid-cols-5';
+      const recBadgeStyle = recovery.level === 'none'
+        ? 'background:var(--content);border-color:var(--border);color:var(--muted-foreground);'
+        : `background:color-mix(in srgb, ${recovery.color} 14%, transparent);border-color:color-mix(in srgb, ${recovery.color} 45%, transparent);color:${recovery.color};`;
+
       main.innerHTML = `
-        <!-- KPI Row -->
-        <section class="grid ${kpiGridClass} gap-3">
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Aktuelles Gewicht</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${lastScaleInRange ? fmt2.format(lastScaleInRange.w) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-              ${wDelta !== null ? `Δ ${fmtSigned(wDelta, 2, 'kg')} · ` : ''}Ø 7T: ${avg7w ? fmt2.format(avg7w) : '–'} kg
+        <!-- Focused Progress Signal KPI Row -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- 1. Gewicht: 7-Tage-Ø prominent, Tagesgewicht klein darunter -->
+          <button type="button" data-go-tab="body" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">Gewicht · 7-Tage-Ø</span>
+              ${avg7wDelta !== null ? `<span class="text-xs font-medium num ${avg7wDelta <= 0 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${fmtSigned(avg7wDelta, 2, 'kg')} vs. Vorw.</span>` : ''}
             </div>
-          </div>
-
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Körperfett</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${lastScaleInRange ? fmt1.format(lastScaleInRange.bf) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">%</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-              ${lastScaleInRange ? `${fmt2.format(lastScaleInRange.bfm)} kg` : '–'}${bfDelta !== null ? ` · Δ ${fmtSigned(bfDelta, 1)} %` : ''}
+            <div class="text-2xl font-semibold num mt-1">
+              ${avg7w !== null ? fmt2.format(avg7w) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span>
             </div>
-          </div>
-
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Muskelmasse</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${lastScaleInRange ? fmt2.format(lastScaleInRange.mm) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span></div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-              Skelett: ${lastScaleInRange ? fmt2.format(lastScaleInRange.smm) : '–'} kg${mmDelta !== null ? ` (${fmtSigned(mmDelta, 2)})` : ''}
+            <div class="text-xs text-[var(--muted-foreground)] mt-1.5 num">
+              ${lastScaleInRange ? `Tag: ${fmt2.format(lastScaleInRange.w)} kg (${fmtShortDate(lastScaleInRange.d)})${dayDeltaW !== null ? ` · ${fmtSigned(dayDeltaW, 2)}` : ''}` : 'Noch keine Waage-Daten'}
             </div>
-          </div>
+          </button>
 
-          ${hasWaistKpi ? `
-            <button type="button" data-go-waist="true" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer">
-              <div class="text-xs text-[var(--muted-foreground)]">Bauchumfang</div>
-              <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmt1.format(latestWaist.cm)} <span class="text-xs font-normal text-[var(--muted-foreground)]">cm</span></div>
-              <div class="text-xs mt-1 num ${waistDelta !== null && waistDelta < 0 ? 'text-[var(--success)]' : waistDelta !== null && waistDelta > 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">
-                ${waistDelta !== null ? `Δ ${fmtSigned(waistDelta, 1, 'cm')} · ` : ''}<span class="text-[var(--muted-foreground)]">${fmtShortDate(latestWaist.d)}</span>
+          <!-- 2. Bauchumfang + WHtR (with inline persistent height setting) -->
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" data-go-waist="true" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer text-left">Bauchumfang &amp; WHtR</button>
+              ${whtr !== null ? `
+                <span class="text-xs font-semibold num px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] ${whtrColor}" title="Waist-to-Height Ratio · Ziel < 0,50">
+                  WHtR ${fmt2.format(whtr)}
+                </span>
+              ` : ''}
+            </div>
+            <button type="button" data-go-waist="true" class="text-left cursor-pointer mt-1">
+              <div class="text-2xl font-semibold num">
+                ${latestWaist ? fmt1.format(latestWaist.cm) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">cm</span>
               </div>
             </button>
-          ` : ''}
-
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4">
-            <div class="text-xs text-[var(--muted-foreground)]">Workouts</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtInt.format(workouts.length)}</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-              ${fmt1.format(wkPerWeek)} / Wo. · Ø ${Math.round(avgDur)} min
+            <div class="flex items-center justify-between gap-2 mt-1.5 text-xs">
+              <span class="num truncate ${waistDelta !== null && waistDelta < 0 ? 'text-[var(--success)]' : waistDelta !== null && waistDelta > 0 ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">
+                ${latestWaist
+                  ? `${waistDelta !== null ? `Δ ${fmtSigned(waistDelta, 1, 'cm')} · ` : ''}<span class="text-[var(--muted-foreground)]">Ziel &lt; 0,50</span>`
+                  : '<span class="text-[var(--muted-foreground)]">In Körper &amp; Waage erfassen</span>'}
+              </span>
+              ${state.editingHeight ? `
+                <form id="ov-height-form" class="flex items-center gap-1 shrink-0">
+                  <input id="ov-height-input" type="number" min="100" max="250" step="1" value="${state.heightCm}"
+                    class="w-14 px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--content)] text-xs num text-[var(--foreground)] focus:outline-none" />
+                  <button type="submit" class="px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs cursor-pointer">✓</button>
+                </form>
+              ` : `
+                <button type="button" id="ov-edit-height-btn" title="Körpergröße für WHtR anpassen"
+                  class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] num shrink-0 cursor-pointer">
+                  ${state.heightCm} cm ✎
+                </button>
+              `}
             </div>
           </div>
 
-          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 ${kpiCount === 5 ? 'col-span-2 lg:col-span-1' : ''}">
-            <div class="text-xs text-[var(--muted-foreground)]">Trainingsvolumen</div>
-            <div class="text-xl sm:text-2xl font-semibold num mt-1">${totalVol >= 100000 ? fmt1.format(totalVol / 1000) + ' t' : fmtInt.format(Math.round(totalVol)) + ' <span class="text-xs font-normal text-[var(--muted-foreground)]">kg</span>'}</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-              ${fmtInt.format(totalSets)} Sätze · Ø ${workouts.length ? fmtInt.format(Math.round(totalVol / workouts.length)) : 0} kg
+          <!-- 3. Training: Frequenz, Volumen & Gym-Streak -->
+          <button type="button" data-go-tab="workouts" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">Training · Frequenz</span>
+              <span class="text-xs font-medium num text-[var(--primary)]">${consistency.gymStreak} Wo. Streak</span>
             </div>
-          </div>
-          ${hasStepsKpi ? `
-            <button type="button" data-go-tab="health" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer ${kpiCount === 7 ? 'col-span-2 sm:col-span-1 lg:col-span-2' : ''}">
-              <div class="text-xs text-[var(--muted-foreground)]">Ø Schritte / Tag</div>
-              <div class="text-xl sm:text-2xl font-semibold num mt-1">${fmtInt.format(Math.round(avgSteps))}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-1 num">
-                Gesamt: ${fmtInt.format(Math.round(totalSteps))} (${stepDays.length}T)
-              </div>
-            </button>
-          ` : ''}
+            <div class="text-2xl font-semibold num mt-1">
+              ${fmt1.format(wkPerWeek)} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ Wo.</span>
+              <span class="text-xs font-normal text-[var(--muted-foreground)] ml-1">(${fmtInt.format(workouts.length)}×)</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1.5 num">
+              Vol: ${totalVol >= 100000 ? fmt1.format(totalVol / 1000) + ' t' : fmtInt.format(Math.round(totalVol)) + ' kg'} · Ø ${Math.round(avgDur)} min
+            </div>
+          </button>
+
+          <!-- 4. Erholungs-Ampel Badge + 7-Tage-Schritte -->
+          <button type="button" data-go-tab="health" class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 text-left card-hover cursor-pointer flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">Erholung &amp; Schritte</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap" style="${recBadgeStyle}">
+                <span class="w-2 h-2 rounded-full" style="background:${recovery.color || 'var(--muted-foreground)'}"></span>
+                ${recovery.level === 'green' ? 'Erholt' : recovery.level === 'yellow' ? 'Belastet' : recovery.level === 'red' ? 'Pause' : recovery.level === 'building' ? 'Baseline' : 'Health'}
+              </span>
+            </div>
+            <div class="text-2xl font-semibold num mt-1">
+              ${avgSteps7 !== null ? fmtInt.format(Math.round(avgSteps7)) : '–'} <span class="text-xs font-normal text-[var(--muted-foreground)]">Ø 7T Schritte</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1.5 truncate">
+              ${recovery.level !== 'none' ? esc(recovery.reason) : 'Apple Health importieren für Ampel &amp; Schritte'}
+            </div>
+          </button>
         </section>
 
         <!-- Primary Combo Chart -->
         <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
-          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div>
               <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">
-                ${showScaleCombo ? 'Gewichtsverlauf &amp; Trainingstage im Zusammenspiel' : 'Trainingsvolumen im Zeitverlauf'}
+                ${showScaleCombo ? 'Gewichtsverlauf (7-Tage-Trend) &amp; Training' : 'Trainingsvolumen im Zeitverlauf'}
               </h2>
               <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${ovSubText}</p>
             </div>
@@ -1754,18 +2066,58 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               ${granularityToggleHtml('ov-gran', state.overviewGranularity)}
               ${showScaleCombo ? `
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" data-ov-overlay="bf" data-active="${state.overviewOverlay === 'bf'}">+ Körperfett %</button>
-                  <button class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" data-ov-overlay="mm" data-active="${state.overviewOverlay === 'mm'}">+ Muskelmasse</button>
                   <button class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" data-ov-overlay="none" data-active="${state.overviewOverlay === 'none'}">Nur Gewicht</button>
+                  <button class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" data-ov-overlay="bf" data-active="${state.overviewOverlay === 'bf'}">+ KFA %</button>
+                  <button class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer" data-ov-overlay="mm" data-active="${state.overviewOverlay === 'mm'}">+ Muskelmasse</button>
+                  <button id="ov-toggle-marker-btn" type="button" data-active="${state.showMarkerForm}"
+                    class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">
+                    Marker +
+                  </button>
                 </div>
               ` : ''}
             </div>
           </div>
+
+          ${showScaleCombo && state.showMarkerForm ? `
+            <div class="mb-3 rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 space-y-2.5 text-xs">
+              <form id="ov-marker-form" class="flex flex-wrap items-end gap-2">
+                <div>
+                  <label for="ov-marker-date" class="block text-[var(--muted-foreground)] mb-1">Datum</label>
+                  <input id="ov-marker-date" type="date" required value="${lastScaleInRange ? lastScaleInRange.d : todayIso()}"
+                    class="rounded-md bg-[var(--card)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <div class="flex-1 min-w-[160px]">
+                  <label for="ov-marker-label" class="block text-[var(--muted-foreground)] mb-1">Ereignis-Label</label>
+                  <input id="ov-marker-label" type="text" required maxlength="48" placeholder="z. B. Kreatin-Start, Urlaub, Deload…"
+                    class="w-full rounded-md bg-[var(--card)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <button type="submit"
+                  class="px-3 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                  Hinzufügen
+                </button>
+              </form>
+              ${state.weightMarkers.length ? `
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--border)]">
+                  <span class="text-[var(--muted-foreground)] mr-1">Gesetzte Marker:</span>
+                  ${state.weightMarkers.map(m => `
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs num">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[var(--chart-5)]"></span>
+                      <span>${fmtDateDE(m.d)} · ${esc(m.label)}</span>
+                      <button type="button" data-del-marker="${esc(m.id)}" aria-label="Marker entfernen" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer leading-none">×</button>
+                    </span>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
           <div id="ov-combo-chart" class="w-full"></div>
           ${showScaleCombo ? `
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)]">
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block bg-[var(--chart-1)]"></span> ${state.overviewGranularity === 'daily' ? 'Gewicht (kg)' : 'Ø Gewicht (kg)'}</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-0.5 inline-block bg-[var(--chart-1)]"></span> ${state.overviewGranularity === 'daily' ? '7-Tage-Ø Gewicht (kg)' : 'Ø Gewicht (kg)'}</span>
+              ${state.overviewGranularity === 'daily' ? `<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full inline-block bg-[var(--chart-1)] opacity-50"></span> Tagesgewicht</span>` : ''}
               ${state.overviewOverlay !== 'none' ? `<span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed border-[var(--chart-2)]"></span> ${state.overviewOverlay === 'bf' ? 'Körperfett (%)' : 'Muskelmasse (kg)'}</span>` : ''}
+              ${state.weightMarkers.length ? `<span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed border-[var(--chart-5)]"></span> Ereignis-Marker (${state.weightMarkers.length})</span>` : ''}
               ${state.overviewGranularity === 'daily'
                 ? `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[var(--chart-3)] opacity-60"></span> GK A</span>
                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[var(--chart-4)] opacity-60"></span> GK B</span>`
@@ -1864,6 +2216,42 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           state.overviewOverlay = btn.dataset.ovOverlay;
           renderOverview();
         });
+      });
+      document.getElementById('ov-toggle-marker-btn')?.addEventListener('click', () => {
+        state.showMarkerForm = !state.showMarkerForm;
+        renderOverview();
+      });
+      document.getElementById('ov-marker-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dVal = document.getElementById('ov-marker-date')?.value;
+        const lblVal = (document.getElementById('ov-marker-label')?.value || '').trim();
+        if (!dVal || !lblVal) return;
+        state.weightMarkers.push({ id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, d: dVal, label: lblVal.slice(0, 48) });
+        state.weightMarkers.sort((a, b) => a.d.localeCompare(b.d));
+        saveMarkers();
+        renderOverview();
+      });
+      main.querySelectorAll('[data-del-marker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.weightMarkers = state.weightMarkers.filter(m => m.id !== btn.dataset.delMarker);
+          saveMarkers();
+          renderOverview();
+        });
+      });
+      document.getElementById('ov-edit-height-btn')?.addEventListener('click', () => {
+        state.editingHeight = true;
+        renderOverview();
+        document.getElementById('ov-height-input')?.focus();
+      });
+      document.getElementById('ov-height-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const hVal = parseFloat(document.getElementById('ov-height-input')?.value || '');
+        if (Number.isFinite(hVal) && hVal >= 100 && hVal <= 250) {
+          state.heightCm = Math.round(hVal);
+          saveHeight();
+        }
+        state.editingHeight = false;
+        renderOverview();
       });
       main.querySelectorAll('[data-jump-ex]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3216,7 +3604,46 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return (lowerIsBetter ? d < 0 : d > 0) ? 'text-[var(--success)]' : 'text-[var(--warning)]';
       };
 
+      const recovery = computeRecoveryStatus();
+      const recCardStyle = `background:color-mix(in srgb, ${recovery.color || 'var(--muted-foreground)'} 10%, var(--card));border-color:color-mix(in srgb, ${recovery.color || 'var(--border)'} 42%, var(--border));`;
+      const recPillStyle = `background:color-mix(in srgb, ${recovery.color || 'var(--muted-foreground)'} 16%, transparent);border-color:color-mix(in srgb, ${recovery.color || 'var(--border)'} 50%, transparent);color:${recovery.color || 'var(--muted-foreground)'};`;
+
       main.innerHTML = `
+        <!-- Automatic Recovery Traffic Light Card (Rolling 14-Day Sleep+Watch Baseline) -->
+        ${recovery.level !== 'none' ? `
+        <section class="rounded-xl border p-4 sm:p-5 space-y-2.5" style="${recCardStyle}">
+          <div class="flex flex-wrap items-start justify-between gap-2.5">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-3 h-3 rounded-full mt-1 shrink-0" style="background:${recovery.color}"></span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">Erholungs-Ampel</h2>
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap" style="${recPillStyle}">
+                    ${esc(recovery.shortLabel)}
+                  </span>
+                </div>
+                <p class="text-xs text-[var(--foreground)] mt-1 leading-relaxed">
+                  ${esc(recovery.reason)}
+                </p>
+              </div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)] num whitespace-nowrap">
+              Stand: ${recovery.targetDay ? fmtWeekdayDate(recovery.targetDay) : '–'}
+            </span>
+          </div>
+          ${recovery.level !== 'building' ? `
+            <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span class="num">
+                <strong class="text-[var(--foreground)] font-medium">Korridor (14T ± 1 SD):</strong> ${esc(recovery.corridorText || '–')}
+              </span>
+              <span class="num whitespace-nowrap">
+                Basis: ${recovery.validNightsCount} Watch-Nächte · ${recovery.points} ${recovery.points === 1 ? 'Warnsignal' : 'Warnsignale'}${recovery.escalated3Yellow ? ' (3× Gelb → Rot)' : ''}
+              </span>
+            </div>
+          ` : ''}
+        </section>
+        ` : ''}
+
         ${metricCards.length > 1 ? `
         <!-- All Available Apple Health Metrics Overview -->
         <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
@@ -4120,6 +4547,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         const vIdx = isHealthHeader ? Math.max(hLower.indexOf('wert'), hLower.indexOf('value'), 2) : 2;
         let parsedHealth = 0;
         let parsedWaist = 0;
+        const parsedByDate = new Map();
         for (const r of rowsToRead) {
           if (!r || r.length < 3) continue;
           const d = parseFlexibleDate(r[dIdx]);
@@ -4138,17 +4566,18 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           }
           const key = normalizeHealthKey(r[tIdx]);
           if (!key) continue;
-          const entry = byDate.get(d) || { d };
+          const entry = parsedByDate.get(d) || { d };
           entry[key] = val;
-          byDate.set(d, entry);
+          parsedByDate.set(d, entry);
           parsedHealth++;
         }
         if (parsedWaist > 0) {
           state.waist = Array.from(waistByDate.values()).sort((a, b) => a.d.localeCompare(b.d));
         }
         if (parsedHealth > 0 || !parsedWaist) {
-          state.health = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
-          return { type: 'Apple Health', total: state.health.length, parsedRows: parsedHealth, added: Math.max(state.health.length - prevDays, 0) };
+          const parsedDays = Array.from(parsedByDate.values());
+          const res = mergeAppleHealthDays(parsedDays, merge, false, 1);
+          return { type: 'Apple Health', total: res.total, parsedRows: parsedHealth, added: res.added };
         }
         return { type: 'Bauchumfang', total: parsedWaist, added: Math.max(state.waist.length - prevWaist, 0) };
       }
@@ -4458,7 +4887,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       if (!daysOut.length) return null;
-      const res = mergeAppleHealthDays(daysOut, merge, mappedCols.length >= 4);
+      const res = mergeAppleHealthDays(daysOut, merge, mappedCols.length >= 4, 3);
       return { ...res, type: 'Health Auto Export' };
     }
 
@@ -4555,7 +4984,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (Object.keys(obj).length > 1) daysOut.push(obj);
       }
       if (!daysOut.length) return { type: 'unknown', added: 0 };
-      const res = mergeAppleHealthDays(daysOut, merge, true);
+      const res = mergeAppleHealthDays(daysOut, merge, true, 3);
       return { ...res, type: 'Health Auto Export JSON' };
     }
 
@@ -4913,23 +5342,50 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       return { days: daysOut, matchedRecords };
     }
 
-    function mergeAppleHealthDays(parsedDays, merge, replaceMatchingDays = false) {
+    // Source priority: 1 = legacy Kurzbefehl CSV, 2 = Apple Health XML, 3 = Health Auto Export (CSV/JSON/ZIP)
+    function mergeAppleHealthDays(parsedDays, merge, replaceMatchingDays = false, sourcePriority = 2) {
       const byDate = new Map(merge ? state.health.map(h => [h.d, { ...h }]) : []);
       const prevDays = byDate.size;
+      const inP = sourcePriority || 2;
+
       for (const dayObj of parsedDays) {
+        const prev = byDate.get(dayObj.d);
         let cur;
-        if (replaceMatchingDays) {
-          const prev = byDate.get(dayObj.d);
-          cur = { ...dayObj };
-          // Keep existing steps only if the authoritative import has no steps for that day
-          if (cur.steps == null && prev && prev.steps != null) cur.steps = prev.steps;
+        if (!prev) {
+          cur = { ...dayObj, _p: inP };
         } else {
-          cur = byDate.get(dayObj.d) || { d: dayObj.d };
-          Object.assign(cur, dayObj);
+          const prevP = prev._p || 2;
+          if (inP < prevP) {
+            // Lower-priority source (e.g. legacy Kurzbefehl) NEVER overwrites existing HealthAutoExport metrics
+            cur = { ...prev };
+            for (const [k, v] of Object.entries(dayObj)) {
+              if (k === 'd' || k === '_p') continue;
+              if (cur[k] == null && v != null && !Number.isNaN(v)) cur[k] = v;
+            }
+          } else if (inP > prevP) {
+            // Higher-priority source (e.g. HealthAutoExport over legacy Kurzbefehl) wins cleanly
+            cur = { ...dayObj, _p: inP };
+            // If replacing Apple Health XML (2), preserve non-conflicting fields missing from partial export
+            // If replacing legacy Kurzbefehl (1), discard stale Kurzbefehl values completely
+            if (prevP >= 2) {
+              for (const [k, v] of Object.entries(prev)) {
+                if (k === 'd' || k === '_p' || k === 'totalKcal') continue;
+                if (cur[k] == null && v != null && !Number.isNaN(v)) cur[k] = v;
+              }
+            }
+          } else {
+            // Same priority (e.g. multiple incremental HealthAutoExport files):
+            // Newer file updates overlapping metrics while preserving metrics absent in partial exports
+            cur = { ...prev, _p: inP };
+            for (const [k, v] of Object.entries(dayObj)) {
+              if (k === 'd' || k === '_p') continue;
+              if (v != null && !Number.isNaN(v)) cur[k] = v;
+            }
+          }
         }
         if (cur.activeKcal != null && cur.basalKcal != null) {
           cur.totalKcal = Math.round(cur.activeKcal + cur.basalKcal);
-        } else if (replaceMatchingDays) {
+        } else if (cur.activeKcal == null && cur.basalKcal == null && replaceMatchingDays && (!prev || (prev._p || 2) < inP)) {
           delete cur.totalKcal;
         }
         byDate.set(dayObj.d, cur);
@@ -4940,6 +5396,31 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         total: parsedDays.length,
         added: Math.max(state.health.length - prevDays, 0)
       };
+    }
+
+    function getImportFileOrder(fileOrName) {
+      const name = typeof fileOrName === 'string' ? fileOrName : (fileOrName?.name || '');
+      const base = name.split('/').pop().toLowerCase();
+      const lastMod = typeof fileOrName === 'object' ? (fileOrName?.lastModified || 0) : 0;
+      // Extract latest YYYY-MM-DD date from filename (e.g. HealthAutoExport-2026-11-20-2026-12-20.csv)
+      const dateMatches = base.match(/\d{4}-\d{2}-\d{2}/g);
+      const endDate = dateMatches && dateMatches.length ? dateMatches[dateMatches.length - 1] : '';
+      // Tier: 0 = legacy Kurzbefehl CSV, 1 = generic/Apple Health XML, 2 = Health Auto Export (processed last, oldest->newest)
+      const isHae = /healthautoexport|healthmetrics/i.test(base);
+      const isLegacyShortcut = /apple_health|kurzbefehl/i.test(base) && !isHae;
+      const tier = isLegacyShortcut ? 0 : (isHae ? 2 : 1);
+      return { tier, endDate, lastMod, base };
+    }
+
+    function sortImportFilesChronologically(list) {
+      return [...list].sort((a, b) => {
+        const ka = getImportFileOrder(a);
+        const kb = getImportFileOrder(b);
+        if (ka.tier !== kb.tier) return ka.tier - kb.tier;
+        if (ka.endDate && kb.endDate && ka.endDate !== kb.endDate) return ka.endDate.localeCompare(kb.endDate);
+        if (ka.lastMod !== kb.lastMod) return ka.lastMod - kb.lastMod;
+        return ka.base.localeCompare(kb.base);
+      });
     }
 
     async function importFileSmart(file, merge, onProgress) {
@@ -4965,7 +5446,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               onProgress(`⏳ Apple Health wird eingelesen… ${Math.round(mb)}${totalMb} MB (${fmtInt.format(dCnt)} Tage)`);
             }
           });
-          const res = mergeAppleHealthDays(days, merge, true);
+          const res = mergeAppleHealthDays(days, merge, true, 2);
           return { ...res, type: 'Apple Health ZIP', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
         }
 
@@ -4978,7 +5459,13 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         const dataEntries = mainHaeEntries.length ? mainHaeEntries : allDataEntries;
 
         if (dataEntries.length) {
-          dataEntries.sort((a, b) => a.name.localeCompare(b.name));
+          dataEntries.sort((a, b) => {
+            const ka = getImportFileOrder(a.name);
+            const kb = getImportFileOrder(b.name);
+            if (ka.tier !== kb.tier) return ka.tier - kb.tier;
+            if (ka.endDate && kb.endDate && ka.endDate !== kb.endDate) return ka.endDate.localeCompare(kb.endDate);
+            return a.name.localeCompare(b.name);
+          });
           const beforeHealth = state.health.length;
           let matchedFiles = 0, totalImported = 0, totalAdded = 0;
           const types = new Set();
@@ -5027,7 +5514,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             onProgress(`⏳ Apple Health XML wird eingelesen… ${Math.round(mb)}${totalMb} MB (${fmtInt.format(dCnt)} Tage)`);
           }
         });
-        const res = mergeAppleHealthDays(days, merge);
+        const res = mergeAppleHealthDays(days, merge, true, 2);
         return { ...res, type: 'Apple Health XML', detail: `${fmtInt.format(days.length)} Tage aus ${fmtInt.format(matchedRecords)} Messungen` };
       }
 
@@ -5071,6 +5558,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const msgs = [];
       const sigs = loadArchiveSigs();
       const modalVisible = !importModal.classList.contains('hidden');
+      const orderedFiles = sortImportFilesChronologically(Array.from(fileList));
+      let hasImportedHealthInBatch = false;
 
       const reportProgress = (txt) => {
         if (modalVisible) {
@@ -5081,15 +5570,17 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         }
       };
 
-      for (const file of fileList) {
+      for (const file of orderedFiles) {
         try {
-          const res = await importFileSmart(file, merge, reportProgress);
+          const useMerge = merge || hasImportedHealthInBatch;
+          const res = await importFileSmart(file, useMerge, reportProgress);
           if (res.type === 'ignored') {
             msgs.push(`– <strong>${esc(file.name)}</strong>: Workout-Detaildatei übersprungen.`);
           } else if (res.type === 'unknown') {
             msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: Format nicht erkannt.`);
           } else {
             state.isCustomData = true;
+            if (/health/i.test(res.type)) hasImportedHealthInBatch = true;
             if (/\.(zip|xml|json)$/i.test(file.name || '')) {
               sigs[file.name] = `${file.size}:${file.lastModified || 0}`;
             }
@@ -5258,8 +5749,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return;
       }
 
-      archiveFiles.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
-      csvFiles.sort((a, b) => (a.lastModified || 0) - (b.lastModified || 0));
+      const sortedArchives = sortImportFilesChronologically(archiveFiles);
+      const sortedCsvs = sortImportFilesChronologically(csvFiles);
 
       const beforeScale = state.scale.length;
       const beforeWorkouts = state.workouts.length;
@@ -5268,9 +5759,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       let renphoFiles = 0, strongFiles = 0, healthFiles = 0, waistFiles = 0, skippedArchives = 0;
       const warnings = [];
 
-      // Process Apple Health / Health Auto Export ZIP, XML, JSON archives first
+      // Process Apple Health / Health Auto Export ZIP, XML, JSON archives oldest -> newest
       const sigs = loadArchiveSigs();
-      for (const f of archiveFiles) {
+      for (const f of sortedArchives) {
         const sig = `${f.size}:${f.lastModified || 0}`;
         if (state.health.length > 0 && sigs[f.name] === sig) {
           skippedArchives++;
@@ -5294,8 +5785,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
       saveArchiveSigs(sigs);
 
-      // Process CSVs afterwards so newer daily CSVs overlay cleanly without wiping full Health history
-      for (const f of csvFiles) {
+      // Process CSVs in chronological & priority order (legacy Kurzbefehl first, incremental HealthAutoExport oldest -> newest)
+      for (const f of sortedCsvs) {
         const txt = await f.text();
         const res = importCSVText(txt, true, f.name);
         if (res.type === 'RENPHO') renphoFiles++;
@@ -5975,6 +6466,14 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (!rawHealthUpToRef.length) {
         lines.push('_Keine Apple-Health-Daten geladen._');
       } else {
+        // Compact Recovery Traffic Light status line
+        const recStatus = computeRecoveryStatus(refDate);
+        if (recStatus.level !== 'none') {
+          const recCorr = recStatus.corridorText ? ` *(14T-Korridor: ${recStatus.corridorText})*` : '';
+          lines.push(`- **Erholungs-Ampel:** ${recStatus.emoji} ${recStatus.shortLabel} — ${recStatus.reason}${recCorr}`);
+          lines.push('');
+        }
+
         // Detect if stored energy values are in kJ rather than kcal (plausible basal kcal < 4200)
         const basalSamples = rawHealthUpToRef.map(h => h.basalKcal).filter(v => v != null && Number.isFinite(v) && v > 0);
         const datasetInKj = basalSamples.length > 0 && calcMedian(basalSamples) > 4200;
@@ -6003,19 +6502,31 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         const compPrevStart = dayNumToIso(endCompletedDayNum - 2 * days + 1);
         const compPrevEnd = dayNumToIso(endCompletedDayNum - days);
         const compPrev = completedAll.filter(h => h.d >= compPrevStart && h.d <= compPrevEnd);
-        const comp30 = completedAll.filter(h => h.d >= dayNumToIso(endCompletedDayNum - 29) && h.d <= compEndIso);
+        const compLast7 = completedAll.filter(h => h.d >= dayNumToIso(endCompletedDayNum - 6) && h.d <= compEndIso);
 
         // Full windows including today's morning recovery data (sleep, RHR, HRV, VO2max)
         const recPeriod = normHealth.filter(h => h.d >= winStartIso && h.d <= winEndIso);
         const recPrevStart = dayNumToIso(refDayNum - 2 * days + 1);
         const recPrevEnd = dayNumToIso(refDayNum - days);
         const recPrev = normHealth.filter(h => h.d >= recPrevStart && h.d <= recPrevEnd);
-        const rec30 = normHealth.filter(h => h.d >= dayNumToIso(refDayNum - 29) && h.d <= winEndIso);
+        const recLast7 = normHealth.filter(h => h.d >= dayNumToIso(refDayNum - 6) && h.d <= winEndIso);
 
-        const pickBaseline = (prevVals, vals30) => {
-          if (prevVals.length >= 3) return { val: calcAvg(prevVals), label: 'Vorperiode' };
-          if (vals30.length >= 3) return { val: calcAvg(vals30), label: '30T-Ø' };
+        // Baseline ONLY from previous equal-length period if n >= 5 valid days (otherwise null -> '–')
+        const pickBaseline = (prevVals) => {
+          if (prevVals.length >= 5) return { val: calcAvg(prevVals), label: 'Vorperiode' };
           return { val: null, label: '' };
+        };
+
+        // For 30-day preset without a full previous period (n < 5), compare last 7 days vs 30-day average
+        const fmtDeltaVsBaseOr7v30 = (periodAvg, baseObj, vals7, dec = 0, unit = '', scale = 1) => {
+          if (baseObj.val != null) {
+            return fmtSigned((periodAvg - baseObj.val) * scale, dec, unit);
+          }
+          if (days === 30 && vals7.length >= 3) {
+            const avg7 = calcAvg(vals7);
+            return `7T vs. 30T: ${fmtSigned((avg7 - periodAvg) * scale, dec, unit)}`;
+          }
+          return '';
         };
 
         // Watch-free count among completed days in period (for transparency note)
@@ -6032,9 +6543,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const sMed = calcMedian(stepsCur);
           const sMin = Math.min(...stepsCur);
           const sMax = Math.max(...stepsCur);
-          const sBase = pickBaseline(validSteps(compPrev), validSteps(comp30));
+          const sBase = pickBaseline(validSteps(compPrev));
           const sBaseTxt = sBase.val != null ? `${fmtInt.format(Math.round(sBase.val))} (${sBase.label})` : '–';
-          const sDelta = sBase.val != null ? `${fmtSigned(sAvg - sBase.val, 0)} · ` : '';
+          const sDeltaTxt = fmtDeltaVsBaseOr7v30(sAvg, sBase, validSteps(compLast7), 0, '');
+          const sDelta = sDeltaTxt ? `${sDeltaTxt} · ` : '';
           metricRows.push(`| Schritte (n=${stepsCur.length}) | Ø ${fmtInt.format(Math.round(sAvg))} | ${sBaseTxt} | ${sDelta}Med ${fmtInt.format(Math.round(sMed))} · ${fmtInt.format(Math.round(sMin))}–${fmtInt.format(Math.round(sMax))} |`);
         }
 
@@ -6052,9 +6564,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const curVals = validEnergy(compPeriod, key);
           if (!curVals.length) continue;
           const eAvg = calcAvg(curVals);
-          const eBase = pickBaseline(validEnergy(compPrev, key), validEnergy(comp30, key));
+          const eBase = pickBaseline(validEnergy(compPrev, key));
           const eBaseTxt = eBase.val != null ? `${fmtInt.format(Math.round(eBase.val))} kcal (${eBase.label})` : '–';
-          const eDelta = eBase.val != null ? fmtSigned(eAvg - eBase.val, 0, 'kcal') : '–';
+          const eDelta = fmtDeltaVsBaseOr7v30(eAvg, eBase, validEnergy(compLast7, key), 0, 'kcal') || '–';
           metricRows.push(`| ${label} (n=${curVals.length}) | Ø ${fmtInt.format(Math.round(eAvg))} kcal | ${eBaseTxt} | ${eDelta} |`);
         }
 
@@ -6064,9 +6576,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (sleepCur.length) {
           const slAvg = calcAvg(sleepCur);
           const nights7h = sleepCur.filter(v => v >= 7).length;
-          const slBase = pickBaseline(validSleep(recPrev), validSleep(rec30));
+          const slBase = pickBaseline(validSleep(recPrev));
           const slBaseTxt = slBase.val != null ? `${fmtHoursHM(slBase.val)} (${slBase.label})` : '–';
-          const slDeltaMin = slBase.val != null ? `${fmtSigned((slAvg - slBase.val) * 60, 0, 'min')} · ` : '';
+          const slDeltaTxt = fmtDeltaVsBaseOr7v30(slAvg, slBase, validSleep(recLast7), 0, 'min', 60);
+          const slDeltaMin = slDeltaTxt ? `${slDeltaTxt} · ` : '';
           metricRows.push(`| Schlaf gesamt (n=${sleepCur.length}) | Ø ${fmtHoursHM(slAvg)} | ${slBaseTxt} | ${slDeltaMin}${nights7h}/${sleepCur.length} Nächte ≥ 7h |`);
         }
 
@@ -6075,9 +6588,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         const awakeCur = validAwake(recPeriod);
         if (awakeCur.length) {
           const awAvg = calcAvg(awakeCur);
-          const awBase = pickBaseline(validAwake(recPrev), validAwake(rec30));
+          const awBase = pickBaseline(validAwake(recPrev));
           const awBaseTxt = awBase.val != null ? `${fmtInt.format(Math.round(awBase.val))} min (${awBase.label})` : '–';
-          const awDelta = awBase.val != null ? fmtSigned(awAvg - awBase.val, 0, 'min') : '–';
+          const awDelta = fmtDeltaVsBaseOr7v30(awAvg, awBase, validAwake(recLast7), 0, 'min') || '–';
           metricRows.push(`| Wachzeit Schlaf (n=${awakeCur.length}) | Ø ${fmtInt.format(Math.round(awAvg))} min | ${awBaseTxt} | ${awDelta} |`);
         }
 
@@ -6088,9 +6601,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const rAvg = calcAvg(rhrCur);
           const rMin = Math.min(...rhrCur);
           const rMax = Math.max(...rhrCur);
-          const rBase = pickBaseline(validRhr(recPrev), validRhr(rec30));
+          const rBase = pickBaseline(validRhr(recPrev));
           const rBaseTxt = rBase.val != null ? `${fmt1.format(rBase.val)} bpm (${rBase.label})` : '–';
-          const rDelta = rBase.val != null ? `${fmtSigned(rAvg - rBase.val, 1, 'bpm')} · ` : '';
+          const rDeltaTxt = fmtDeltaVsBaseOr7v30(rAvg, rBase, validRhr(recLast7), 1, 'bpm');
+          const rDelta = rDeltaTxt ? `${rDeltaTxt} · ` : '';
           metricRows.push(`| Ruhepuls (n=${rhrCur.length}) | Ø ${fmt1.format(rAvg)} bpm | ${rBaseTxt} | ${rDelta}${Math.round(rMin)}–${Math.round(rMax)} bpm |`);
         }
 
@@ -6101,9 +6615,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const hAvg = calcAvg(hrvCur);
           const hMin = Math.min(...hrvCur);
           const hMax = Math.max(...hrvCur);
-          const hBase = pickBaseline(validHrv(recPrev), validHrv(rec30));
+          const hBase = pickBaseline(validHrv(recPrev));
           const hBaseTxt = hBase.val != null ? `${fmt1.format(hBase.val)} ms (${hBase.label})` : '–';
-          const hDelta = hBase.val != null ? `${fmtSigned(hAvg - hBase.val, 1, 'ms')} · ` : '';
+          const hDeltaTxt = fmtDeltaVsBaseOr7v30(hAvg, hBase, validHrv(recLast7), 1, 'ms');
+          const hDelta = hDeltaTxt ? `${hDeltaTxt} · ` : '';
           metricRows.push(`| HRV (n=${hrvCur.length}) | Ø ${fmt1.format(hAvg)} ms | ${hBaseTxt} | ${hDelta}${Math.round(hMin)}–${Math.round(hMax)} ms |`);
         }
 
