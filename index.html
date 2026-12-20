@@ -76,7 +76,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
 
   <!-- Global floating tooltip -->
-  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></div>
+  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 229.875px; top: 543px;"></div>
 
   <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
@@ -127,6 +127,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 px-1" aria-label="Dashboard-Bereiche">
         <button class="tab-btn px-3 py-2.5 text-xs sm:text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap cursor-pointer" data-tab="overview" data-active="true">
           Übersicht
+        </button>
+        <button class="tab-btn px-3 py-2.5 text-xs sm:text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap cursor-pointer" data-tab="consistency">
+          Konstanz &amp; Streak
         </button>
         <button class="tab-btn px-3 py-2.5 text-xs sm:text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap cursor-pointer" data-tab="body">
           Körper &amp; Waage
@@ -642,8 +645,29 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       workoutTypeFilter: 'Alle',
       workoutChartMetric: 'vol', // 'vol' | 'density' | 'sets' | 'reps' | 'avgLoad' | 'dur'
       workoutGranularity: 'daily', // 'daily' | 'weekly' | 'monthly'
-      workoutLimit: 30
+      workoutLimit: 30,
+      goalGymPerWeek: 3,
+      goalScalePerWeek: 7
     };
+
+    const GOALS_STORAGE_KEY = 'antigravity_fitness_goals_v1';
+    function loadGoals() {
+      try {
+        const raw = localStorage.getItem(GOALS_STORAGE_KEY);
+        if (!raw) return;
+        const g = JSON.parse(raw);
+        if (g.gym >= 1 && g.gym <= 7) state.goalGymPerWeek = Math.round(g.gym);
+        if (g.scale >= 1 && g.scale <= 7) state.goalScalePerWeek = Math.round(g.scale);
+      } catch (_) {}
+    }
+    function saveGoals() {
+      try {
+        localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify({
+          gym: state.goalGymPerWeek,
+          scale: state.goalScalePerWeek
+        }));
+      } catch (_) {}
+    }
 
     function hydrateWorkouts(rawPayload) {
       const exNames = rawPayload.e || [];
@@ -740,7 +764,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (state.workouts.length) dates.push(state.workouts[state.workouts.length - 1].d);
       if (state.health.length) dates.push(state.health[state.health.length - 1].d);
       if (state.waist.length) dates.push(state.waist[state.waist.length - 1].d);
-      return dates.length ? dates.sort()[dates.length - 1] : '2026-12-05';
+      return dates.length ? dates.sort()[dates.length - 1] : todayIso();
     }
 
     function getPhaseStartDate() {
@@ -3348,6 +3372,575 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       bindWorkoutClicks(main);
     }
 
+    function getMondayDayNum(dayNum) {
+      const dt = new Date(dayNumToIso(dayNum) + 'T12:00:00Z');
+      const dow = (dt.getUTCDay() + 6) % 7; // 0=Mon..6=Sun
+      return dayNum - dow;
+    }
+
+    function computeConsistencyData() {
+      const today = todayIso();
+      const latestActivity = [
+        state.scale.length ? state.scale[state.scale.length - 1].d : '',
+        state.workouts.length ? state.workouts[state.workouts.length - 1].d : ''
+      ].filter(Boolean).sort().pop() || getLatestDate();
+      const isStaticPreview = Boolean(EMBEDDED_DATA_B64 && !state.isCustomData);
+      const refDate = isStaticPreview ? latestActivity : (latestActivity > today ? latestActivity : today);
+      const refDayNum = isoToDayNum(refDate);
+      const curWeekMon = getMondayDayNum(refDayNum);
+      const daysLeftInWeek = (curWeekMon + 6) - refDayNum;
+
+      const goalGym = state.goalGymPerWeek;
+      const goalScale = state.goalScalePerWeek;
+
+      // Index workouts & scale by ISO date and by Monday-week
+      const workoutsByDay = new Map();
+      const gymDaysByWeek = new Map(); // monDayNum -> Set(iso)
+      const workoutsByWeek = new Map(); // monDayNum -> [wk]
+      for (const wk of state.workouts) {
+        if (!workoutsByDay.has(wk.d)) workoutsByDay.set(wk.d, []);
+        workoutsByDay.get(wk.d).push(wk);
+        const mon = getMondayDayNum(isoToDayNum(wk.d));
+        if (!gymDaysByWeek.has(mon)) gymDaysByWeek.set(mon, new Set());
+        gymDaysByWeek.get(mon).add(wk.d);
+        if (!workoutsByWeek.has(mon)) workoutsByWeek.set(mon, []);
+        workoutsByWeek.get(mon).push(wk);
+      }
+
+      const scaleByDay = new Map();
+      const scaleDaysByWeek = new Map(); // monDayNum -> Set(iso)
+      for (const s of state.scale) {
+        scaleByDay.set(s.d, s);
+        const mon = getMondayDayNum(isoToDayNum(s.d));
+        if (!scaleDaysByWeek.has(mon)) scaleDaysByWeek.set(mon, new Set());
+        scaleDaysByWeek.get(mon).add(s.d);
+      }
+
+      // Current week stats
+      const curGymCount = gymDaysByWeek.get(curWeekMon)?.size || 0;
+      const curGymDone = curGymCount >= goalGym;
+      const curScaleCount = scaleDaysByWeek.get(curWeekMon)?.size || 0;
+      const curScaleDone = curScaleCount >= goalScale;
+      const weighedToday = scaleByDay.has(refDate);
+      const weighedYesterday = scaleByDay.has(dayNumToIso(refDayNum - 1));
+
+      // Gym weekly streak (current week counts if already met; otherwise active streak runs through last completed week)
+      let gymStreak = 0;
+      let wCursor = curGymDone ? curWeekMon : curWeekMon - 7;
+      while ((gymDaysByWeek.get(wCursor)?.size || 0) >= goalGym) {
+        gymStreak++;
+        wCursor -= 7;
+      }
+
+      // Best gym weekly streak across full history
+      let bestGymStreak = 0;
+      if (state.workouts.length) {
+        const firstMon = getMondayDayNum(isoToDayNum(state.workouts[0].d));
+        let run = 0;
+        for (let w = firstMon; w <= curWeekMon; w += 7) {
+          if ((gymDaysByWeek.get(w)?.size || 0) >= goalGym) {
+            run++;
+            if (run > bestGymStreak) bestGymStreak = run;
+          } else if (w < curWeekMon) {
+            run = 0;
+          }
+        }
+      }
+
+      // Scale daily streak (alive if weighed today OR yesterday)
+      let scaleDayStreak = 0;
+      let dCursor = weighedToday ? refDayNum : (weighedYesterday ? refDayNum - 1 : -1);
+      if (dCursor !== -1) {
+        while (scaleByDay.has(dayNumToIso(dCursor))) {
+          scaleDayStreak++;
+          dCursor--;
+        }
+      }
+
+      // Best scale daily streak
+      let bestScaleDayStreak = 0;
+      if (state.scale.length) {
+        const sortedDays = Array.from(scaleByDay.keys()).sort().map(isoToDayNum);
+        let run = 0, prev = -999;
+        for (const dn of sortedDays) {
+          run = (dn === prev + 1) ? run + 1 : 1;
+          if (run > bestScaleDayStreak) bestScaleDayStreak = run;
+          prev = dn;
+        }
+      }
+
+      // Scale weekly streak & best weekly streak (used when goalScale < 7)
+      let scaleWeekStreak = 0;
+      let swCursor = curScaleDone ? curWeekMon : curWeekMon - 7;
+      while ((scaleDaysByWeek.get(swCursor)?.size || 0) >= goalScale) {
+        scaleWeekStreak++;
+        swCursor -= 7;
+      }
+      let bestScaleWeekStreak = 0;
+      if (state.scale.length) {
+        const firstScaleMon = getMondayDayNum(isoToDayNum(state.scale[0].d));
+        let run = 0;
+        for (let w = firstScaleMon; w <= curWeekMon; w += 7) {
+          if ((scaleDaysByWeek.get(w)?.size || 0) >= goalScale) {
+            run++;
+            if (run > bestScaleWeekStreak) bestScaleWeekStreak = run;
+          } else if (w < curWeekMon) {
+            run = 0;
+          }
+        }
+      }
+
+      const formatKw = (iso) => {
+        const m = getBucketKey(iso, 'weekly').match(/(\d+)$/);
+        return 'KW ' + (m ? m[1] : '');
+      };
+
+      // Current week 7-day strip (Mo..So)
+      const dayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+      const thisWeekDays = dayNames.map((lbl, idx) => {
+        const dn = curWeekMon + idx;
+        const iso = dayNumToIso(dn);
+        return {
+          lbl,
+          iso,
+          dayOfMonth: parseInt(iso.slice(8, 10), 10),
+          isToday: dn === refDayNum,
+          isFuture: dn > refDayNum,
+          workouts: workoutsByDay.get(iso) || [],
+          scale: scaleByDay.get(iso) || null
+        };
+      });
+
+      // Last 12 weeks overview
+      const weeks12 = [];
+      for (let i = 11; i >= 0; i--) {
+        const mon = curWeekMon - i * 7;
+        const monIso = dayNumToIso(mon);
+        const sunIso = dayNumToIso(mon + 6);
+        const kw = formatKw(monIso);
+        const gCnt = gymDaysByWeek.get(mon)?.size || 0;
+        const sCnt = scaleDaysByWeek.get(mon)?.size || 0;
+        const wks = workoutsByWeek.get(mon) || [];
+        weeks12.push({
+          mon,
+          monIso,
+          sunIso,
+          kw,
+          rangeTxt: `${fmtShortDate(monIso)}–${fmtShortDate(sunIso)}`,
+          gymCount: gCnt,
+          gymHit: gCnt >= goalGym,
+          scaleCount: sCnt,
+          scaleHit: sCnt >= goalScale,
+          bothHit: gCnt >= goalGym && sCnt >= goalScale,
+          workouts: wks,
+          isCurrent: mon === curWeekMon
+        });
+      }
+
+      // 4-week daily rhythm (last 4 calendar weeks Mo..So)
+      const rhythm4Weeks = [];
+      for (let wIdx = 3; wIdx >= 0; wIdx--) {
+        const mon = curWeekMon - wIdx * 7;
+        const monIso = dayNumToIso(mon);
+        const kw = formatKw(monIso);
+        const days = dayNames.map((lbl, dIdx) => {
+          const dn = mon + dIdx;
+          const iso = dayNumToIso(dn);
+          return {
+            lbl,
+            iso,
+            dayNum: dn,
+            dom: parseInt(iso.slice(8, 10), 10),
+            isToday: dn === refDayNum,
+            isFuture: dn > refDayNum,
+            workouts: workoutsByDay.get(iso) || [],
+            scale: scaleByDay.get(iso) || null
+          };
+        });
+        rhythm4Weeks.push({ kw, monIso, isCurrent: mon === curWeekMon, days });
+      }
+
+      // Last 30 days scale hit rate
+      let scaleLast30 = 0;
+      for (let i = 0; i < 30; i++) {
+        if (scaleByDay.has(dayNumToIso(refDayNum - i))) scaleLast30++;
+      }
+
+      // 12-week summary
+      const gymHitWeeks12 = weeks12.filter(w => w.gymHit).length;
+      const bothHitWeeks12 = weeks12.filter(w => w.bothHit).length;
+      const avgGym12 = weeks12.reduce((a, w) => a + w.gymCount, 0) / weeks12.length;
+      const avgScale12 = weeks12.reduce((a, w) => a + w.scaleCount, 0) / weeks12.length;
+
+      return {
+        refDate, isStaticPreview, daysLeftInWeek,
+        goalGym, goalScale,
+        curGymCount, curGymDone, curScaleCount, curScaleDone,
+        weighedToday, weighedYesterday,
+        gymStreak, bestGymStreak,
+        scaleDayStreak, bestScaleDayStreak, scaleWeekStreak, bestScaleWeekStreak,
+        thisWeekDays, weeks12, rhythm4Weeks,
+        scaleLast30, gymHitWeeks12, bothHitWeeks12, avgGym12, avgScale12
+      };
+    }
+
+    function renderConsistency() {
+      const main = document.getElementById('app-main');
+      const c = computeConsistencyData();
+
+      // Calm, honest motivational message based on current week state
+      const gymRemaining = Math.max(c.goalGym - c.curGymCount, 0);
+      let motiveTitle = '';
+      let motiveSub = '';
+      let motiveAccent = 'var(--primary)';
+
+      if (c.curGymDone && c.weighedToday) {
+        motiveTitle = 'Stark — du bist voll im Rhythmus!';
+        motiveSub = `Wochenziel im Gym erreicht (${c.curGymCount}/${c.goalGym}) und heute gewogen.${c.gymStreak >= 2 ? ` Dein ${c.gymStreak}-Wochen-Streak läuft!` : ''}`;
+        motiveAccent = 'var(--success)';
+      } else if (c.curGymDone && !c.weighedToday) {
+        motiveTitle = 'Gym-Wochenziel bereits im Sack!';
+        motiveSub = c.scaleDayStreak > 0
+          ? `Heute noch kurz auf die Waage, dann wächst dein Waage-Streak auf ${c.scaleDayStreak + 1} Tage.`
+          : 'Heute noch kurz wiegen, um einen neuen Waage-Streak zu starten.';
+        motiveAccent = 'var(--chart-2)';
+      } else if (gymRemaining === 1) {
+        motiveTitle = `Nur noch 1 Training bis zum Wochenziel (${c.curGymCount}/${c.goalGym})`;
+        motiveSub = c.gymStreak > 0
+          ? `Ein Workout noch diese Woche — dann steht dein Gym-Streak bei ${c.gymStreak + 1} Wochen in Folge!`
+          : 'Hol dir diese eine Einheit noch und starte deinen neuen Wochen-Streak!';
+        motiveAccent = 'var(--chart-1)';
+      } else if (c.curGymCount > 0) {
+        motiveTitle = `Guter Start in die Woche (${c.curGymCount}/${c.goalGym} Trainings)`;
+        motiveSub = `Noch ${gymRemaining} Einheiten bis Sonntag${c.daysLeftInWeek > 0 ? ` (${c.daysLeftInWeek} ${c.daysLeftInWeek === 1 ? 'Tag' : 'Tage'} übrig)` : ' (heute letzter Tag)'}. Dranbleiben schlägt Perfektion!`;
+      } else {
+        motiveTitle = c.gymStreak > 0
+          ? `${c.gymStreak} ${c.gymStreak === 1 ? 'Woche' : 'Wochen'} in Folge — diese Woche wartet der Auftakt!`
+          : 'Neue Woche, neuer Streak!';
+        motiveSub = `Ziel: ${c.goalGym}× ins Gym und ${c.goalScale === 7 ? 'täglich' : c.goalScale + '×'} wiegen. Der erste Schritt ist immer der wichtigste.`;
+      }
+
+      const gymSlotsCount = Math.max(c.goalGym, c.curGymCount);
+      const gymDaysDoneLabels = c.thisWeekDays.filter(d => d.workouts.length).map(d => d.lbl);
+
+      main.innerHTML = `
+        <!-- Calm Motivational Banner -->
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background:${motiveAccent}"></div>
+            <div class="min-w-0">
+              <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">${motiveTitle}</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed">${motiveSub}</p>
+            </div>
+          </div>
+          <span class="text-xs text-[var(--muted-foreground)] num whitespace-nowrap">
+            ${c.isStaticPreview ? `Vorschau-Stand: ${fmtDateDE(c.refDate)}` : `Stand: ${fmtWeekdayDate(c.refDate)}`}
+          </span>
+        </section>
+
+        <!-- Primary Reduced Streak Hero Cards: Gym & Scale -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Gym Weekly Streak Card -->
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[var(--chart-1)]"></span>
+                  <span class="text-xs font-medium uppercase tracking-wide text-[var(--muted-foreground)]">Gym · Wochen-Streak</span>
+                </div>
+                <div class="flex items-baseline gap-2 mt-2">
+                  <span class="text-3xl sm:text-4xl font-semibold num text-[var(--foreground)]">${c.gymStreak}</span>
+                  <span class="text-sm text-[var(--muted-foreground)]">${c.gymStreak === 1 ? 'Woche' : 'Wochen'} in Folge</span>
+                </div>
+              </div>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full ${c.curGymDone ? 'bg-[var(--content)] text-[var(--success)] border border-[var(--success)]' : 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]'} num whitespace-nowrap">
+                ${c.curGymDone ? `✓ ${c.curGymCount}/${c.goalGym} geschafft` : `${c.curGymCount} / ${c.goalGym} diese Wo.`}
+              </span>
+            </div>
+
+            <!-- This Week Gym Progress Slots -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Diese Woche (Mo–So)</span>
+                <span class="num">${gymDaysDoneLabels.length ? gymDaysDoneLabels.join(' · ') : 'Noch keine Einheit'}</span>
+              </div>
+              <div class="grid gap-2" style="grid-template-columns:repeat(${gymSlotsCount}, minmax(0, 1fr))">
+                ${Array.from({ length: gymSlotsCount }).map((_, idx) => {
+                  const done = idx < c.curGymCount;
+                  const extra = idx >= c.goalGym;
+                  const slotStyle = done
+                    ? (extra
+                        ? 'background:color-mix(in srgb, var(--chart-3) 18%, transparent);border-color:var(--chart-3);color:var(--foreground);'
+                        : 'background:color-mix(in srgb, var(--chart-1) 14%, transparent);border-color:var(--chart-1);color:var(--chart-1);')
+                    : '';
+                  return `
+                    <div ${slotStyle ? `style="${slotStyle}"` : ''} class="h-10 rounded-lg border flex items-center justify-center text-xs font-semibold transition ${done ? '' : 'bg-[var(--content)] border-dashed border-[var(--border)] text-[var(--muted-foreground)]'}">
+                      ${done ? '✓' : `${idx + 1}.`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Footer: Best Streak + Goal Adjuster -->
+            <div class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="text-[var(--muted-foreground)] num">
+                Rekord: <strong class="text-[var(--foreground)]">${c.bestGymStreak} ${c.bestGymStreak === 1 ? 'Woche' : 'Wochen'}</strong> · Ø ${fmt1.format(c.avgGym12)}×/Wo.
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[var(--muted-foreground)]">Ziel:</span>
+                <button type="button" data-goal-gym="-1" aria-label="Gym-Ziel verringern"
+                  class="w-6 h-6 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center">−</button>
+                <span class="font-semibold num px-1">${c.goalGym}×/Wo.</span>
+                <button type="button" data-goal-gym="1" aria-label="Gym-Ziel erhöhen"
+                  class="w-6 h-6 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scale Streak Card -->
+          <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[var(--chart-2)]"></span>
+                  <span class="text-xs font-medium uppercase tracking-wide text-[var(--muted-foreground)]">${c.goalScale === 7 ? 'Waage · Tages-Streak' : 'Waage · Wochen-Streak'}</span>
+                </div>
+                <div class="flex items-baseline gap-2 mt-2">
+                  <span class="text-3xl sm:text-4xl font-semibold num text-[var(--foreground)]">${c.goalScale === 7 ? c.scaleDayStreak : c.scaleWeekStreak}</span>
+                  <span class="text-sm text-[var(--muted-foreground)]">${c.goalScale === 7 ? (c.scaleDayStreak === 1 ? 'Tag' : 'Tage') : (c.scaleWeekStreak === 1 ? 'Woche' : 'Wochen')} in Folge</span>
+                </div>
+              </div>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full ${(c.goalScale === 7 ? c.weighedToday : c.curScaleDone) ? 'bg-[var(--content)] text-[var(--success)] border border-[var(--success)]' : 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]'} num whitespace-nowrap">
+                ${c.goalScale === 7
+                  ? (c.weighedToday ? '✓ Heute gewogen' : `${c.curScaleCount} / 7 diese Wo.`)
+                  : (c.curScaleDone ? `✓ ${c.curScaleCount}/${c.goalScale} geschafft` : `${c.curScaleCount} / ${c.goalScale} diese Wo.`)}
+              </span>
+            </div>
+
+            <!-- This Week 7-Day Scale Strip -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Diese Woche (Mo–So)</span>
+                <span class="num">${c.curScaleCount} von ${c.goalScale === 7 ? '7 Tagen' : c.goalScale + ' Zieltagen'}</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${c.thisWeekDays.map(d => {
+                  const has = Boolean(d.scale);
+                  const styleAttr = has
+                    ? 'style="background:color-mix(in srgb, var(--chart-2) 14%, transparent);border-color:var(--chart-2);color:var(--chart-2);"'
+                    : '';
+                  const cls = has
+                    ? 'font-semibold'
+                    : d.isFuture
+                      ? 'bg-transparent border-dashed border-[var(--border)] text-[var(--muted-foreground)] opacity-50'
+                      : d.isToday
+                        ? 'bg-[var(--content)] border-[var(--primary)] text-[var(--foreground)] font-medium'
+                        : 'bg-[var(--content)] border-[var(--border)] text-[var(--muted-foreground)]';
+                  const tip = d.scale
+                    ? esc(`<div class="font-semibold">${fmtWeekdayDate(d.iso)}</div><div class="num mt-0.5">${fmt2.format(d.scale.w)} kg · ${fmt1.format(d.scale.bf)} % KFA</div>`)
+                    : esc(`<div class="font-semibold">${fmtWeekdayDate(d.iso)}</div><div class="text-[var(--muted-foreground)] mt-0.5">${d.isFuture ? 'Steht noch bevor' : 'Keine Waage-Messung'}</div>`);
+                  return `
+                    <div ${styleAttr} data-tip="${tip}" class="h-10 rounded-lg border flex flex-col items-center justify-center text-xs leading-tight cursor-default ${cls}">
+                      <span>${d.lbl}</span>
+                      <span class="text-xs leading-none mt-0.5">${has ? '✓' : (d.isToday ? '•' : '·')}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Footer: Best Streak + Goal Adjuster -->
+            <div class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="text-[var(--muted-foreground)] num">
+                Rekord: <strong class="text-[var(--foreground)]">${c.goalScale === 7
+                  ? `${c.bestScaleDayStreak} ${c.bestScaleDayStreak === 1 ? 'Tag' : 'Tage'}`
+                  : `${c.bestScaleWeekStreak} ${c.bestScaleWeekStreak === 1 ? 'Woche' : 'Wochen'}`}</strong> · Ø ${fmt1.format(c.avgScale12)}×/Wo.
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[var(--muted-foreground)]">Ziel:</span>
+                <button type="button" data-goal-scale="-1" aria-label="Waage-Ziel verringern"
+                  class="w-6 h-6 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center">−</button>
+                <span class="font-semibold num px-1">${c.goalScale === 7 ? 'Täglich' : `${c.goalScale}×/Wo.`}</span>
+                <button type="button" data-goal-scale="1" aria-label="Waage-Ziel erhöhen"
+                  class="w-6 h-6 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12-Week Consistency Board (Clean & Scannable) -->
+        <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">Wochen-Konstanz (letzte 12 Wochen)</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Ziel: ${c.goalGym}× Gym &amp; ${c.goalScale === 7 ? 'täglich' : c.goalScale + '×'} Waage pro Woche</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-[var(--muted-foreground)]">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--success)] inline-block"></span> Ziel erreicht</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-3);opacity:0.75"></span> Teilweise</span>
+            </div>
+          </div>
+
+          <!-- Gym 12-Week Bars -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-[var(--foreground)]">Gym (Trainings / Woche)</span>
+              <span class="text-[var(--muted-foreground)] num">${c.gymHitWeeks12} / 12 Zielwochen</span>
+            </div>
+            <div class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-24 pt-4">
+              ${c.weeks12.map(w => {
+                const maxBar = Math.max(c.goalGym + 1, ...c.weeks12.map(x => x.gymCount), 4);
+                const hPct = w.gymCount > 0 ? Math.max((w.gymCount / maxBar) * 100, 16) : 8;
+                const fill = w.gymHit ? 'var(--success)' : w.gymCount > 0 ? 'var(--chart-3)' : 'var(--border)';
+                const wkNames = w.workouts.map(x => esc(x.name)).join(' · ');
+                const tip = esc(`
+                  <div class="font-semibold">${w.kw} (${w.rangeTxt})</div>
+                  <div class="num mt-0.5">Gym: <strong>${w.gymCount} / ${c.goalGym}</strong> ${w.gymHit ? '✓ Ziel erreicht' : ''}</div>
+                  ${wkNames ? `<div class="text-[var(--muted-foreground)] mt-0.5">${wkNames}</div>` : ''}
+                  <div class="num text-[var(--muted-foreground)] mt-0.5">Waage: ${w.scaleCount} / ${c.goalScale} Tage</div>
+                `);
+                return `
+                  <div data-tip="${tip}" class="flex flex-col items-center justify-end h-full gap-1 cursor-default">
+                    <span class="text-xs num font-medium ${w.gymHit ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">${w.gymCount}</span>
+                    <div class="w-full rounded-md transition-all ${w.isCurrent ? 'ring-1 ring-[var(--primary)] ring-offset-1 ring-offset-[var(--card)]' : ''}"
+                      style="height:${hPct.toFixed(0)}%;background:${fill};opacity:${w.gymCount > 0 ? '0.88' : '0.4'}"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Scale 12-Week Bars -->
+          <div class="space-y-2 pt-3 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-[var(--foreground)]">Waage (Tage / Woche)</span>
+              <span class="text-[var(--muted-foreground)] num">${c.weeks12.filter(w => w.scaleHit).length} / 12 Zielwochen</span>
+            </div>
+            <div class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-20 pt-3">
+              ${c.weeks12.map(w => {
+                const hPct = w.scaleCount > 0 ? Math.max((w.scaleCount / 7) * 100, 16) : 8;
+                const fill = w.scaleHit ? 'var(--chart-2)' : w.scaleCount > 0 ? 'var(--chart-6)' : 'var(--border)';
+                const tip = esc(`
+                  <div class="font-semibold">${w.kw} (${w.rangeTxt})</div>
+                  <div class="num mt-0.5">Waage: <strong>${w.scaleCount} / ${c.goalScale} Tage</strong> ${w.scaleHit ? '✓' : ''}</div>
+                  <div class="num text-[var(--muted-foreground)] mt-0.5">Gym: ${w.gymCount} / ${c.goalGym}</div>
+                `);
+                return `
+                  <div data-tip="${tip}" class="flex flex-col items-center justify-end h-full gap-1 cursor-default">
+                    <span class="text-xs num font-medium ${w.scaleHit ? 'text-[var(--chart-2)]' : 'text-[var(--muted-foreground)]'}">${w.scaleCount}</span>
+                    <div class="w-full rounded-md transition-all ${w.isCurrent ? 'ring-1 ring-[var(--primary)] ring-offset-1 ring-offset-[var(--card)]' : ''}"
+                      style="height:${hPct.toFixed(0)}%;background:${fill};opacity:${w.scaleCount > 0 ? '0.88' : '0.4'}"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <!-- Shared KW Labels -->
+            <div class="grid grid-cols-12 gap-1.5 sm:gap-2 pt-1">
+              ${c.weeks12.map(w => `
+                <div class="text-center text-xs num ${w.isCurrent ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${w.kw.replace('KW ', 'W')}</div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- 4-Week Daily Rhythm Calendar + 3 Reduced Summary Tiles -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-semibold text-[var(--foreground)]">Tages-Rhythmus (letzte 4 Wochen)</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Klick auf einen Trainingstag öffnet das Workout</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--chart-1)] inline-block"></span> Gym</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--chart-2)] inline-block"></span> Waage</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-8 gap-1.5 text-xs text-[var(--muted-foreground)] text-center pt-1">
+              <div></div>
+              <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
+            </div>
+            <div class="space-y-1.5">
+              ${c.rhythm4Weeks.map(row => `
+                <div class="grid grid-cols-8 gap-1.5 items-center">
+                  <div class="text-xs num ${row.isCurrent ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${row.kw}</div>
+                  ${row.days.map(d => {
+                    const hasGym = d.workouts.length > 0;
+                    const hasScale = Boolean(d.scale);
+                    const both = hasGym && hasScale;
+                    const wkId = hasGym ? d.workouts[0].id : '';
+                    const tip = esc(`
+                      <div class="font-semibold">${fmtWeekdayDate(d.iso)}</div>
+                      <div class="mt-0.5">${hasGym ? d.workouts.map(w => `Gym: <strong>${esc(w.name)}</strong> (${w.dur} min)`).join('<br>') : '<span class="text-[var(--muted-foreground)]">Kein Gym</span>'}</div>
+                      <div class="mt-0.5 num">${hasScale ? `Waage: <strong>${fmt2.format(d.scale.w)} kg</strong>` : '<span class="text-[var(--muted-foreground)]">Nicht gewogen</span>'}</div>
+                    `);
+                    const boxStyle = (!d.isFuture && both)
+                      ? 'style="border-color:color-mix(in srgb, var(--success) 65%, transparent);"'
+                      : '';
+                    const boxCls = d.isFuture
+                      ? 'bg-transparent border-dashed border-[var(--border)] opacity-35'
+                      : both
+                        ? 'bg-[var(--content)]'
+                        : d.isToday
+                          ? 'bg-[var(--content)] border-[var(--primary)]'
+                          : 'bg-[var(--content)] border-[var(--border)]';
+                    return `
+                      <div ${wkId ? `data-workout-click="${wkId}"` : ''} ${boxStyle} data-tip="${tip}"
+                        class="h-11 rounded-lg border flex flex-col items-center justify-center gap-1 transition ${boxCls} ${wkId ? 'cursor-pointer hover:border-[var(--primary)]' : 'cursor-default'}">
+                        <span class="text-xs num leading-none ${d.isToday ? 'font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${d.dom}</span>
+                        <div class="flex items-center gap-1 h-2.5">
+                          ${hasGym ? '<span class="w-2 h-2 rounded-full bg-[var(--chart-1)]"></span>' : ''}
+                          ${hasScale ? '<span class="w-2 h-2 rounded-full bg-[var(--chart-2)]"></span>' : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-col gap-3">
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex-1 flex flex-col justify-center">
+              <div class="text-xs text-[var(--muted-foreground)]">Gym-Trefferquote (12 Wochen)</div>
+              <div class="text-2xl font-semibold num mt-1">${Math.round((c.gymHitWeeks12 / 12) * 100)} %</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${c.gymHitWeeks12} von 12 Wochen ≥ ${c.goalGym}× · Ø ${fmt1.format(c.avgGym12)}×/Wo.</div>
+            </div>
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex-1 flex flex-col justify-center">
+              <div class="text-xs text-[var(--muted-foreground)]">Waage-Konstanz (letzte 30 Tage)</div>
+              <div class="text-2xl font-semibold num mt-1">${Math.round((c.scaleLast30 / 30) * 100)} %</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 num">${c.scaleLast30} von 30 Tagen gewogen</div>
+            </div>
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 flex-1 flex flex-col justify-center">
+              <div class="text-xs text-[var(--muted-foreground)]">Doppel-Erfolgswochen (12 Wo.)</div>
+              <div class="text-2xl font-semibold num mt-1">${c.bothHitWeeks12} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ 12</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">Beide Ziele gleichzeitig erfüllt</div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      main.querySelectorAll('[data-goal-gym]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = parseInt(btn.dataset.goalGym, 10);
+          state.goalGymPerWeek = Math.min(7, Math.max(1, state.goalGymPerWeek + delta));
+          saveGoals();
+          renderConsistency();
+        });
+      });
+      main.querySelectorAll('[data-goal-scale]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = parseInt(btn.dataset.goalScale, 10);
+          state.goalScalePerWeek = Math.min(7, Math.max(1, state.goalScalePerWeek + delta));
+          saveGoals();
+          renderConsistency();
+        });
+      });
+      bindWorkoutClicks(main);
+    }
+
     // =========================================================================
     // 9. LIVE CSV PARSER & IMPORT (RENPHO, STRONG & APPLE HEALTH)
     // =========================================================================
@@ -4783,6 +5376,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         return;
       }
       if (state.tab === 'overview') renderOverview();
+      else if (state.tab === 'consistency') renderConsistency();
       else if (state.tab === 'body') renderBody();
       else if (state.tab === 'strength') renderStrength();
       else if (state.tab === 'workouts') renderWorkouts();
@@ -5011,6 +5605,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     (async function init() {
       try {
         initStandaloneTheme();
+        loadGoals();
         if (!EMBEDDED_DATA_B64) {
           document.getElementById('export-html-btn')?.classList.add('hidden');
           const resetBtn = document.getElementById('reset-data-btn');
