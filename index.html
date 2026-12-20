@@ -76,7 +76,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
 
   <!-- Global floating tooltip -->
-  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]" style="left: 229.875px; top: 543px;"></div>
+  <div id="tooltip" class="chart-tooltip rounded-lg bg-[var(--card)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)]"></div>
 
   <!-- Top Header & Navigation -->
   <header class="sticky top-0 z-30 bg-[var(--background)] border-b border-[var(--border)]">
@@ -107,6 +107,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <button id="sync-folder-btn" type="button" title="CSV-Dateien direkt aus deinem iCloud-Ordner synchronisieren" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer items-center gap-1.5 whitespace-nowrap flex">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
             <span id="sync-folder-label">iCloud-Ordner verknüpfen</span>
+          </button>
+          <button id="coach-export-btn" type="button" title="Kompakten Markdown-Bericht für KI-Fitness-Coaching erzeugen" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 12h6"></path><path d="M9 16h4"></path></svg>
+            Coach-Export
           </button>
           <button id="export-html-btn" type="button" title="Code für GitHub Pages oder lokale HTML-Datei exportieren" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -263,6 +267,67 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         </div>
 
         <textarea id="export-html-textarea" readonly="" rows="5" class="w-full rounded-lg bg-[var(--content)] border border-[var(--border)] p-2.5 font-mono text-xs text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)]"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coach-Export Markdown Modal -->
+  <div id="coach-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-[1px]">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[var(--border)] shrink-0">
+        <div class="min-w-0">
+          <h2 class="text-base font-semibold text-[var(--foreground)]">Coach-Export (Markdown)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Kompakter Bericht für Copy-Paste ins KI-Coaching · 100 % lokal</p>
+        </div>
+        <button id="cm-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">
+          Schließen
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs flex-1 min-h-0">
+        <!-- Preset Selection -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">Zeitraum-Preset</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 rounded-lg bg-[var(--content)] border border-[var(--border)] p-1">
+            <button type="button" data-coach-preset="7" data-active="true" class="pill-btn px-2.5 py-1.5 rounded-md border border-transparent text-[var(--muted-foreground)] cursor-pointer text-center">
+              Wochen-Check (7 Tage)
+            </button>
+            <button type="button" data-coach-preset="14" data-active="false" class="pill-btn px-2.5 py-1.5 rounded-md border border-transparent text-[var(--muted-foreground)] cursor-pointer text-center">
+              2-Wochen-Check (14 Tage)
+            </button>
+            <button type="button" data-coach-preset="30" data-active="false" class="pill-btn px-2.5 py-1.5 rounded-md border border-transparent text-[var(--muted-foreground)] cursor-pointer text-center">
+              Monats-Check (30 Tage)
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Note / Question -->
+        <div class="space-y-1.5">
+          <label for="coach-note-input" class="block text-xs font-medium text-[var(--muted-foreground)]">Notiz / Frage (optional)</label>
+          <input id="coach-note-input" type="text" autocomplete="off" placeholder="z. B. Schlaf war unruhig, Frage zur Steigerung bei GK A…" class="w-full rounded-lg bg-[var(--content)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" value="">
+        </div>
+
+        <!-- Live Markdown Preview -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Live-Vorschau (Markdown)</span>
+            <span id="coach-meta-count" class="text-xs text-[var(--muted-foreground)] num"></span>
+          </div>
+          <textarea id="coach-preview" readonly="" rows="13" spellcheck="false" class="w-full rounded-lg bg-[var(--content)] border border-[var(--border)] p-3 font-mono text-xs leading-relaxed text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="px-4 sm:px-5 py-3.5 border-t border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="coach-copy-btn" type="button" class="text-xs font-medium px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            In Zwischenablage kopieren
+          </button>
+          <button id="coach-download-btn" type="button" class="text-xs font-medium px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+            Als .md herunterladen
+          </button>
+        </div>
+        <span id="coach-status" class="text-xs text-[var(--success)] font-medium"></span>
       </div>
     </div>
   </div>
@@ -5508,6 +5573,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (expTa) expTa.textContent = '';
       const expStatus = clone.querySelector('#em-status');
       if (expStatus) expStatus.textContent = '';
+      const coachModalEl = clone.querySelector('#coach-modal');
+      if (coachModalEl) { coachModalEl.classList.add('hidden'); coachModalEl.classList.remove('flex'); }
+      const coachPreviewEl = clone.querySelector('#coach-preview');
+      if (coachPreviewEl) coachPreviewEl.textContent = '';
+      const coachNoteEl = clone.querySelector('#coach-note-input');
+      if (coachNoteEl) coachNoteEl.setAttribute('value', '');
+      const coachMetaEl = clone.querySelector('#coach-meta-count');
+      if (coachMetaEl) coachMetaEl.textContent = '';
+      const coachStatusEl = clone.querySelector('#coach-status');
+      if (coachStatusEl) coachStatusEl.textContent = '';
 
       let htmlOut = '<!DOCTYPE html>\n' + clone.outerHTML;
       htmlOut = htmlOut.replace(
@@ -5599,6 +5674,620 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       exportStatus.textContent = 'Download ausgelöst (falls blockiert, nutze „kopieren“)';
+    });
+
+    // =========================================================================
+    // 11. COACH-EXPORT (KOMPAKTER MARKDOWN-BERICHT FÜR KI-COACHING)
+    // =========================================================================
+    function generateCoachMarkdown(presetDays = 7, note = '') {
+      const days = [7, 14, 30].includes(presetDays) ? presetDays : 7;
+      const presetTitles = {
+        7: 'Wochen-Check (7 Tage)',
+        14: '2-Wochen-Check (14 Tage)',
+        30: 'Monats-Check (30 Tage)'
+      };
+      const todayStr = todayIso();
+      const isStaticPreview = Boolean(EMBEDDED_DATA_B64 && !state.isCustomData);
+      const latestActivity = [
+        state.scale.length ? state.scale[state.scale.length - 1].d : '',
+        state.workouts.length ? state.workouts[state.workouts.length - 1].d : '',
+        state.health.length ? state.health[state.health.length - 1].d : ''
+      ].filter(Boolean).sort().pop() || getLatestDate();
+
+      const refDate = isStaticPreview ? latestActivity : todayStr;
+      const refDayNum = isoToDayNum(refDate);
+      const winStartIso = dayNumToIso(refDayNum - days + 1);
+      const winEndIso = refDate;
+
+      // Completed-day window for Steps & Energy (strictly excludes incomplete calendar today)
+      const endCompletedDayNum = (refDate === todayStr) ? refDayNum - 1 : refDayNum;
+      const compEndIso = dayNumToIso(endCompletedDayNum);
+      const compStartIso = dayNumToIso(endCompletedDayNum - days + 1);
+
+      const WD_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+      const fmtWdShort = (iso) => {
+        const dt = new Date(iso.slice(0, 10) + 'T12:00:00Z');
+        return `${WD_SHORT[dt.getUTCDay()]} ${fmtShortDate(iso)}`;
+      };
+      const fmtRange = (sIso, eIso) => {
+        if (!sIso || !eIso) return '–';
+        return sIso.slice(0, 4) === eIso.slice(0, 4)
+          ? `${fmtShortDate(sIso)}–${fmtDateDE(eIso)}`
+          : `${fmtDateDE(sIso)}–${fmtDateDE(eIso)}`;
+      };
+      const calcAvg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+      const calcMedian = (arr) => {
+        if (!arr.length) return null;
+        const s = [...arr].sort((a, b) => a - b);
+        const mid = Math.floor(s.length / 2);
+        return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+      };
+      const fmtHoursHM = (hrs) => {
+        if (hrs == null || !Number.isFinite(hrs)) return '–';
+        const totalMin = Math.round(hrs * 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return `${h}h ${String(m).padStart(2, '0')}m`;
+      };
+      const fmtSetWeight = (w) => {
+        if (w == null || !Number.isFinite(w)) return '0';
+        return Math.abs(w - Math.round(w)) < 0.001 ? String(Math.round(w)) : fmt1.format(w);
+      };
+      const fmtPctSigned = (v) => {
+        if (v == null || !Number.isFinite(v)) return '–';
+        const sign = v > 0.05 ? '+' : (v < -0.05 ? '' : '±');
+        return `${sign}${fmt1.format(Math.abs(v) < 0.05 ? 0 : v)}%`;
+      };
+
+      const lines = [];
+
+      // -----------------------------------------------------------------------
+      // 1. KOPFZEILE & META
+      // -----------------------------------------------------------------------
+      lines.push('# Fitness Coach-Export');
+      const trimmedNote = String(note || '').trim();
+      if (trimmedNote) {
+        lines.push('');
+        lines.push(`> **Notiz / Frage:** ${trimmedNote}`);
+      }
+      lines.push('');
+      lines.push(`- **Export-Datum:** ${fmtDateDE(todayStr)}`);
+      lines.push(`- **Zeitraum:** ${presetTitles[days]} · ${fmtRange(winStartIso, winEndIso)}${isStaticPreview ? ' *(Vorschau-Stand)*' : ''}`);
+      const freshness = [];
+      if (state.scale.length) freshness.push(`Waage ${fmtDateDE(state.scale[state.scale.length - 1].d)}`);
+      if (state.workouts.length) freshness.push(`Training ${fmtDateDE(state.workouts[state.workouts.length - 1].d)}`);
+      if (state.health.length) freshness.push(`Apple Health ${fmtDateDE(state.health[state.health.length - 1].d)}`);
+      if (state.waist.length) freshness.push(`Bauchumfang ${fmtDateDE(state.waist[state.waist.length - 1].d)}`);
+      lines.push(`- **Datenstand:** ${freshness.length ? freshness.join(' · ') : 'Keine Daten geladen'}`);
+
+      // -----------------------------------------------------------------------
+      // 2. KÖRPER & WAAGE (RENPHO + BAUCHUMFANG, OHNE ZUSATZ-BIA)
+      // -----------------------------------------------------------------------
+      lines.push('');
+      lines.push('## 1. Körper & Waage');
+      const scaleUpToRef = state.scale.filter(s => s.d <= refDate && s.w != null && Number.isFinite(s.w));
+      const waistUpToRef = state.waist.filter(x => x.cm != null && Number.isFinite(x.cm));
+
+      if (!scaleUpToRef.length && !waistUpToRef.length) {
+        lines.push('_Keine Waage- oder Bauchumfang-Daten geladen._');
+      } else {
+        if (scaleUpToRef.length) {
+          const latestS = scaleUpToRef[scaleUpToRef.length - 1];
+          const latestSDay = isoToDayNum(latestS.d);
+          const prevS = scaleUpToRef.length >= 2 ? scaleUpToRef[scaleUpToRef.length - 2] : null;
+          let prevDeltaTxt = '';
+          if (prevS) {
+            const gapDays = latestSDay - isoToDayNum(prevS.d);
+            const lbl = gapDays === 1 ? 'Vortag' : `Vorwert ${fmtShortDate(prevS.d)}`;
+            prevDeltaTxt = ` (${fmtSigned(latestS.w - prevS.w, 2, 'kg')} vs. ${lbl})`;
+          }
+          lines.push(`- **Aktuelles Gewicht:** ${fmt2.format(latestS.w)} kg (${fmtDateDE(latestS.d)})${prevDeltaTxt}`);
+
+          // 7-day rolling window (anchored to refDate if entries exist, else latest scale day)
+          let cur7 = scaleUpToRef.filter(s => s.d >= dayNumToIso(refDayNum - 6) && s.d <= refDate);
+          let avg7Anchor = refDayNum;
+          if (!cur7.length) {
+            avg7Anchor = latestSDay;
+            cur7 = scaleUpToRef.filter(s => s.d >= dayNumToIso(latestSDay - 6) && s.d <= latestS.d);
+          }
+          const prev7 = scaleUpToRef.filter(s => s.d >= dayNumToIso(avg7Anchor - 13) && s.d <= dayNumToIso(avg7Anchor - 7));
+          const vals7 = cur7.map(s => s.w);
+          const avg7 = calcAvg(vals7);
+          const med7 = calcMedian(vals7);
+          const min7 = vals7.length ? Math.min(...vals7) : null;
+          const max7 = vals7.length ? Math.max(...vals7) : null;
+          const prevAvg7 = calcAvg(prev7.map(s => s.w));
+          const delta7Txt = (avg7 != null && prevAvg7 != null)
+            ? ` (${fmtSigned(avg7 - prevAvg7, 2, 'kg')} vs. Vorwoche ${fmt2.format(prevAvg7)} kg)`
+            : '';
+          if (avg7 != null) {
+            lines.push(`- **7-Tage-Schnitt (n=${vals7.length}):** ${fmt2.format(avg7)} kg${delta7Txt} · Median ${fmt2.format(med7)} kg · Min/Max ${fmt2.format(min7)}–${fmt2.format(max7)} kg`);
+          }
+        } else {
+          lines.push('- **Waage:** _Keine RENPHO-Daten geladen._');
+        }
+
+        if (waistUpToRef.length) {
+          const latestW = waistUpToRef[waistUpToRef.length - 1];
+          const firstW = waistUpToRef[0];
+          const prevW = waistUpToRef.length >= 2 ? waistUpToRef[waistUpToRef.length - 2] : null;
+          const parts = [];
+          if (prevW) parts.push(`${fmtSigned(latestW.cm - prevW.cm, 1, 'cm')} vs. ${fmtDateDE(prevW.d)}`);
+          if (waistUpToRef.length >= 2) parts.push(`Gesamt ${fmtSigned(latestW.cm - firstW.cm, 1, 'cm')} seit ${fmtDateDE(firstW.d)}`);
+          lines.push(`- **Bauchumfang:** ${fmt1.format(latestW.cm)} cm (${fmtDateDE(latestW.d)})${parts.length ? ` (${parts.join(' · ')})` : ''}`);
+        }
+
+        // Compact daily weight overview
+        if (scaleUpToRef.length) {
+          const fmtDailyStrip = (arr) => arr.map(s => `${fmtWdShort(s.d)} ${fmt2.format(s.w)}`).join(' · ');
+          if (days <= 14) {
+            const winScale = scaleUpToRef.filter(s => s.d >= winStartIso && s.d <= winEndIso);
+            if (winScale.length) {
+              if (days === 7 || winScale.length <= 7) {
+                lines.push(`- **Tagesgewichte (${days}T, kg):** ${fmtDailyStrip(winScale)}`);
+              } else {
+                const splitIso = dayNumToIso(refDayNum - 6);
+                const wPrev = winScale.filter(s => s.d < splitIso);
+                const wCur = winScale.filter(s => s.d >= splitIso);
+                if (wPrev.length) lines.push(`- **Tagesgewichte Vorwoche (kg):** ${fmtDailyStrip(wPrev)}`);
+                if (wCur.length) lines.push(`- **Tagesgewichte letzte 7T (kg):** ${fmtDailyStrip(wCur)}`);
+              }
+            } else {
+              lines.push(`- **Tagesgewichte (${days}T):** _Keine Messungen im gewählten Zeitraum._`);
+            }
+          } else {
+            // 30-day check: last 14 daily values + 4 weekly averages
+            const last14Scale = scaleUpToRef.filter(s => s.d >= dayNumToIso(refDayNum - 13) && s.d <= refDate);
+            if (last14Scale.length) {
+              const splitIso = dayNumToIso(refDayNum - 6);
+              const wPrev = last14Scale.filter(s => s.d < splitIso);
+              const wCur = last14Scale.filter(s => s.d >= splitIso);
+              if (wPrev.length) lines.push(`- **Tagesgewichte T-14 bis T-8 (kg):** ${fmtDailyStrip(wPrev)}`);
+              if (wCur.length) lines.push(`- **Tagesgewichte letzte 7T (kg):** ${fmtDailyStrip(wCur)}`);
+            }
+            const wkAvgs = [];
+            for (let i = 3; i >= 0; i--) {
+              const wEnd = refDayNum - i * 7;
+              const wStart = wEnd - 6;
+              const wStartIso = dayNumToIso(wStart);
+              const wEndIso = dayNumToIso(wEnd);
+              const slice = scaleUpToRef.filter(s => s.d >= wStartIso && s.d <= wEndIso);
+              const wAvg = calcAvg(slice.map(s => s.w));
+              wkAvgs.push(`${fmtShortDate(wStartIso)}–${fmtShortDate(wEndIso)}: ${wAvg != null ? `${fmt2.format(wAvg)} kg (n=${slice.length})` : '–'}`);
+            }
+            lines.push(`- **4 Wochen-Ø:** ${wkAvgs.join(' | ')}`);
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. KRAFTTRAINING (STRONG)
+      // -----------------------------------------------------------------------
+      lines.push('');
+      lines.push('## 2. Krafttraining (Strong)');
+      const workoutsUpToRef = state.workouts.filter(w => w.d <= refDate);
+      if (!workoutsUpToRef.length) {
+        lines.push('_Keine Trainingsdaten (Strong) geladen._');
+      } else {
+        // Precompute previous workout of identical split across full history
+        const prevSameSplitById = new Map();
+        const lastBySplit = new Map();
+        for (const wk of workoutsUpToRef) {
+          if (lastBySplit.has(wk.name)) {
+            prevSameSplitById.set(wk.id, lastBySplit.get(wk.name));
+          }
+          lastBySplit.set(wk.name, wk);
+        }
+
+        const wkLast7 = workoutsUpToRef.filter(w => w.d >= dayNumToIso(refDayNum - 6) && w.d <= refDate);
+        const wkLast28 = workoutsUpToRef.filter(w => w.d >= dayNumToIso(refDayNum - 27) && w.d <= refDate);
+        const avg4Wk = wkLast28.length / 4;
+        const consistency = computeConsistencyData();
+        lines.push(`- **Konstanz:** ${wkLast7.length} Einheiten in den letzten 7 Tagen · 4-Wochen-Ø: ${fmt1.format(avg4Wk)} Einheiten/Woche · Gym-Streak: ${consistency.gymStreak} ${consistency.gymStreak === 1 ? 'Woche' : 'Wochen'} (Ziel: ${consistency.goalGym}×/Wo.)`);
+
+        // Latest session per recently trained split (within max(presetDays, 14) days, fallback last 2 distinct splits)
+        const recentCutoffIso = dayNumToIso(refDayNum - Math.max(days, 14) + 1);
+        const recentSplitsMap = new Map();
+        for (const wk of workoutsUpToRef) {
+          if (wk.d >= recentCutoffIso) recentSplitsMap.set(wk.name, wk);
+        }
+        if (!recentSplitsMap.size) {
+          for (let i = workoutsUpToRef.length - 1; i >= 0 && recentSplitsMap.size < 2; i--) {
+            const wk = workoutsUpToRef[i];
+            if (!recentSplitsMap.has(wk.name)) recentSplitsMap.set(wk.name, wk);
+          }
+        }
+        const splitEntries = Array.from(recentSplitsMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+        const formatPrevSetsCompact = (sets) => {
+          const valid = sets.filter(s => s.r > 0);
+          if (!valid.length) return '–';
+          const firstW = valid[0].w;
+          const sameW = valid.every(s => Math.abs(s.w - firstW) < 0.001);
+          if (sameW) {
+            const repsStr = valid.map(s => s.r).join('/');
+            return firstW > 0 ? `${fmtSetWeight(firstW)}kg×${repsStr}` : `BW×${repsStr}`;
+          }
+          return valid.map(s => s.w > 0 ? `${fmtSetWeight(s.w)}kg×${s.r}` : `BW×${s.r}`).join(', ');
+        };
+
+        for (const wk of splitEntries) {
+          const prevWk = prevSameSplitById.get(wk.id) || null;
+          const density = wk.dur > 0 ? `${fmtInt.format(Math.round(wk.totalVol / wk.dur))} kg/min` : '–';
+          const volDeltaStr = (prevWk && prevWk.totalVol > 0)
+            ? `${fmtPctSigned(((wk.totalVol - prevWk.totalVol) / prevWk.totalVol) * 100)} vs. ${fmtShortDate(prevWk.d)}`
+            : 'Erstvergleich';
+          lines.push('');
+          lines.push(`### ${wk.name} — ${fmtWdShort(wk.d)}${wk.d.slice(0, 4)} (${wk.dur > 0 ? `${wk.dur} min · ` : ''}Vol: ${fmtInt.format(Math.round(wk.totalVol))} kg · ${density} · ${volDeltaStr})`);
+
+          for (const ex of wk.exercises) {
+            const workSets = (ex.sets || []).filter(s => s.r > 0);
+            if (!workSets.length) continue;
+            const curSetsStr = workSets.map(s => s.w > 0 ? `${fmtSetWeight(s.w)}kg×${s.r}` : `BW×${s.r}`).join(', ');
+            const prevEx = prevWk ? prevWk.exercises.find(e => e.name === ex.name) : null;
+            const details = [];
+            if (ex.vol > 0) {
+              details.push(`Vol: ${fmtInt.format(Math.round(ex.vol))} kg`);
+            } else {
+              details.push(`${ex.totalReps} Wdh.`);
+            }
+            if (prevEx) {
+              const prevStr = formatPrevSetsCompact(prevEx.sets || []);
+              let exDelta = '';
+              if (ex.vol > 0 && prevEx.vol > 0) {
+                exDelta = `, ${fmtPctSigned(((ex.vol - prevEx.vol) / prevEx.vol) * 100)}`;
+              } else if (ex.vol === 0 && prevEx.totalReps > 0) {
+                exDelta = `, ${fmtPctSigned(((ex.totalReps - prevEx.totalReps) / prevEx.totalReps) * 100)}`;
+              }
+              details.push(`Vorher: ${prevStr}${exDelta}`);
+            }
+            lines.push(`- ${ex.name}: ${curSetsStr} (${details.join(' | ')})`);
+          }
+        }
+
+        // For 14- or 30-day check: compact table of all workouts in selected period
+        if (days >= 14) {
+          const winWorkouts = workoutsUpToRef.filter(w => w.d >= winStartIso && w.d <= winEndIso);
+          lines.push('');
+          lines.push(`### Alle Workouts im Zeitraum (${winWorkouts.length})`);
+          if (!winWorkouts.length) {
+            lines.push('_Keine Workouts im gewählten Zeitraum._');
+          } else {
+            lines.push('| Datum | Split | Dauer | Sätze | Volumen | Delta % |');
+            lines.push('|---|---|---:|---:|---:|---:|');
+            for (const wk of winWorkouts) {
+              const prevWk = prevSameSplitById.get(wk.id);
+              const dPct = (prevWk && prevWk.totalVol > 0)
+                ? fmtPctSigned(((wk.totalVol - prevWk.totalVol) / prevWk.totalVol) * 100)
+                : '–';
+              lines.push(`| ${fmtWdShort(wk.d)} | ${wk.name} | ${wk.dur > 0 ? `${wk.dur} min` : '–'} | ${wk.totalSets} | ${fmtInt.format(Math.round(wk.totalVol))} kg | ${dPct} |`);
+            }
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. AKTIVITÄT, ENERGIE & ERHOLUNG (APPLE HEALTH)
+      // -----------------------------------------------------------------------
+      lines.push('');
+      lines.push('## 3. Aktivität, Energie & Erholung (Apple Health)');
+      const rawHealthUpToRef = state.health.filter(h => h.d <= refDate);
+      if (!rawHealthUpToRef.length) {
+        lines.push('_Keine Apple-Health-Daten geladen._');
+      } else {
+        // Detect if stored energy values are in kJ rather than kcal (plausible basal kcal < 4200)
+        const basalSamples = rawHealthUpToRef.map(h => h.basalKcal).filter(v => v != null && Number.isFinite(v) && v > 0);
+        const datasetInKj = basalSamples.length > 0 && calcMedian(basalSamples) > 4200;
+
+        const normHealth = rawHealthUpToRef.map(h => {
+          const isKj = datasetInKj || (h.basalKcal != null && h.basalKcal > 4200) || (h.totalKcal != null && h.totalKcal > 6000);
+          const div = isKj ? 4.184 : 1;
+          const activeKcal = (h.activeKcal != null && Number.isFinite(h.activeKcal)) ? h.activeKcal / div : null;
+          const basalKcal = (h.basalKcal != null && Number.isFinite(h.basalKcal)) ? h.basalKcal / div : null;
+          let totalKcal = (h.totalKcal != null && Number.isFinite(h.totalKcal)) ? h.totalKcal / div : null;
+          if (totalKcal == null && activeKcal != null && activeKcal > 0 && basalKcal != null && basalKcal > 0) {
+            totalKcal = activeKcal + basalKcal;
+          }
+          return {
+            ...h,
+            activeKcal,
+            basalKcal,
+            totalKcal,
+            watchValidEnergy: activeKcal != null && activeKcal > 0
+          };
+        });
+
+        // Completed-day windows (strictly excluding incomplete todayStr)
+        const completedAll = normHealth.filter(h => h.d !== todayStr);
+        const compPeriod = completedAll.filter(h => h.d >= compStartIso && h.d <= compEndIso);
+        const compPrevStart = dayNumToIso(endCompletedDayNum - 2 * days + 1);
+        const compPrevEnd = dayNumToIso(endCompletedDayNum - days);
+        const compPrev = completedAll.filter(h => h.d >= compPrevStart && h.d <= compPrevEnd);
+        const comp30 = completedAll.filter(h => h.d >= dayNumToIso(endCompletedDayNum - 29) && h.d <= compEndIso);
+
+        // Full windows including today's morning recovery data (sleep, RHR, HRV, VO2max)
+        const recPeriod = normHealth.filter(h => h.d >= winStartIso && h.d <= winEndIso);
+        const recPrevStart = dayNumToIso(refDayNum - 2 * days + 1);
+        const recPrevEnd = dayNumToIso(refDayNum - days);
+        const recPrev = normHealth.filter(h => h.d >= recPrevStart && h.d <= recPrevEnd);
+        const rec30 = normHealth.filter(h => h.d >= dayNumToIso(refDayNum - 29) && h.d <= winEndIso);
+
+        const pickBaseline = (prevVals, vals30) => {
+          if (prevVals.length >= 3) return { val: calcAvg(prevVals), label: 'Vorperiode' };
+          if (vals30.length >= 3) return { val: calcAvg(vals30), label: '30T-Ø' };
+          return { val: null, label: '' };
+        };
+
+        // Watch-free count among completed days in period (for transparency note)
+        const watchFreeDaysInPeriod = compPeriod.filter(h => !h.watchValidEnergy).length;
+        const excludedToday = normHealth.some(h => h.d === todayStr);
+
+        const metricRows = [];
+
+        // Steps (completed days, ignore pure 0 days, iPhone steps allowed)
+        const validSteps = (arr) => arr.map(h => h.steps).filter(v => v != null && Number.isFinite(v) && v > 0);
+        const stepsCur = validSteps(compPeriod);
+        if (stepsCur.length) {
+          const sAvg = calcAvg(stepsCur);
+          const sMed = calcMedian(stepsCur);
+          const sMin = Math.min(...stepsCur);
+          const sMax = Math.max(...stepsCur);
+          const sBase = pickBaseline(validSteps(compPrev), validSteps(comp30));
+          const sBaseTxt = sBase.val != null ? `${fmtInt.format(Math.round(sBase.val))} (${sBase.label})` : '–';
+          const sDelta = sBase.val != null ? `${fmtSigned(sAvg - sBase.val, 0)} · ` : '';
+          metricRows.push(`| Schritte (n=${stepsCur.length}) | Ø ${fmtInt.format(Math.round(sAvg))} | ${sBaseTxt} | ${sDelta}Med ${fmtInt.format(Math.round(sMed))} · ${fmtInt.format(Math.round(sMin))}–${fmtInt.format(Math.round(sMax))} |`);
+        }
+
+        // Energy (completed days, Watch-free days excluded from ALL 3 energy metrics)
+        const validEnergy = (arr, key) => arr
+          .filter(h => h.watchValidEnergy && h[key] != null && Number.isFinite(h[key]) && h[key] > 0)
+          .map(h => h[key]);
+
+        const energyDefs = [
+          ['activeKcal', 'Aktive Energie'],
+          ['basalKcal', 'Ruheenergie'],
+          ['totalKcal', 'Gesamtenergie']
+        ];
+        for (const [key, label] of energyDefs) {
+          const curVals = validEnergy(compPeriod, key);
+          if (!curVals.length) continue;
+          const eAvg = calcAvg(curVals);
+          const eBase = pickBaseline(validEnergy(compPrev, key), validEnergy(comp30, key));
+          const eBaseTxt = eBase.val != null ? `${fmtInt.format(Math.round(eBase.val))} kcal (${eBase.label})` : '–';
+          const eDelta = eBase.val != null ? fmtSigned(eAvg - eBase.val, 0, 'kcal') : '–';
+          metricRows.push(`| ${label} (n=${curVals.length}) | Ø ${fmtInt.format(Math.round(eAvg))} kcal | ${eBaseTxt} | ${eDelta} |`);
+        }
+
+        // Sleep total (includes today's morning sleep)
+        const validSleep = (arr) => arr.map(h => h.sleep).filter(v => v != null && Number.isFinite(v) && v > 0);
+        const sleepCur = validSleep(recPeriod);
+        if (sleepCur.length) {
+          const slAvg = calcAvg(sleepCur);
+          const nights7h = sleepCur.filter(v => v >= 7).length;
+          const slBase = pickBaseline(validSleep(recPrev), validSleep(rec30));
+          const slBaseTxt = slBase.val != null ? `${fmtHoursHM(slBase.val)} (${slBase.label})` : '–';
+          const slDeltaMin = slBase.val != null ? `${fmtSigned((slAvg - slBase.val) * 60, 0, 'min')} · ` : '';
+          metricRows.push(`| Schlaf gesamt (n=${sleepCur.length}) | Ø ${fmtHoursHM(slAvg)} | ${slBaseTxt} | ${slDeltaMin}${nights7h}/${sleepCur.length} Nächte ≥ 7h |`);
+        }
+
+        // Sleep awake
+        const validAwake = (arr) => arr.map(h => h.sleepAwake).filter(v => v != null && Number.isFinite(v) && v >= 0);
+        const awakeCur = validAwake(recPeriod);
+        if (awakeCur.length) {
+          const awAvg = calcAvg(awakeCur);
+          const awBase = pickBaseline(validAwake(recPrev), validAwake(rec30));
+          const awBaseTxt = awBase.val != null ? `${fmtInt.format(Math.round(awBase.val))} min (${awBase.label})` : '–';
+          const awDelta = awBase.val != null ? fmtSigned(awAvg - awBase.val, 0, 'min') : '–';
+          metricRows.push(`| Wachzeit Schlaf (n=${awakeCur.length}) | Ø ${fmtInt.format(Math.round(awAvg))} min | ${awBaseTxt} | ${awDelta} |`);
+        }
+
+        // Resting heart rate (RHR)
+        const validRhr = (arr) => arr.map(h => h.rhr).filter(v => v != null && Number.isFinite(v) && v > 0);
+        const rhrCur = validRhr(recPeriod);
+        if (rhrCur.length) {
+          const rAvg = calcAvg(rhrCur);
+          const rMin = Math.min(...rhrCur);
+          const rMax = Math.max(...rhrCur);
+          const rBase = pickBaseline(validRhr(recPrev), validRhr(rec30));
+          const rBaseTxt = rBase.val != null ? `${fmt1.format(rBase.val)} bpm (${rBase.label})` : '–';
+          const rDelta = rBase.val != null ? `${fmtSigned(rAvg - rBase.val, 1, 'bpm')} · ` : '';
+          metricRows.push(`| Ruhepuls (n=${rhrCur.length}) | Ø ${fmt1.format(rAvg)} bpm | ${rBaseTxt} | ${rDelta}${Math.round(rMin)}–${Math.round(rMax)} bpm |`);
+        }
+
+        // HRV
+        const validHrv = (arr) => arr.map(h => h.hrv).filter(v => v != null && Number.isFinite(v) && v > 0);
+        const hrvCur = validHrv(recPeriod);
+        if (hrvCur.length) {
+          const hAvg = calcAvg(hrvCur);
+          const hMin = Math.min(...hrvCur);
+          const hMax = Math.max(...hrvCur);
+          const hBase = pickBaseline(validHrv(recPrev), validHrv(rec30));
+          const hBaseTxt = hBase.val != null ? `${fmt1.format(hBase.val)} ms (${hBase.label})` : '–';
+          const hDelta = hBase.val != null ? `${fmtSigned(hAvg - hBase.val, 1, 'ms')} · ` : '';
+          metricRows.push(`| HRV (n=${hrvCur.length}) | Ø ${fmt1.format(hAvg)} ms | ${hBaseTxt} | ${hDelta}${Math.round(hMin)}–${Math.round(hMax)} ms |`);
+        }
+
+        // VO2max (latest overall up to refDate + period avg)
+        const allVo2 = normHealth.filter(h => h.vo2 != null && Number.isFinite(h.vo2) && h.vo2 > 0);
+        if (allVo2.length) {
+          const lastVo2 = allVo2[allVo2.length - 1];
+          const vo2Cur = recPeriod.map(h => h.vo2).filter(v => v != null && Number.isFinite(v) && v > 0);
+          const vo2AvgTxt = vo2Cur.length ? `Ø ${fmt1.format(calcAvg(vo2Cur))} im Zeitraum` : 'keine neue Messung im Zeitraum';
+          metricRows.push(`| VO₂max | ${fmt1.format(lastVo2.vo2)} ml/kg·min (${fmtShortDate(lastVo2.d)}) | – | ${vo2AvgTxt} |`);
+        }
+
+        if (metricRows.length) {
+          lines.push('| Kennzahl | Zeitraum | Baseline | Delta / Detail |');
+          lines.push('|---|---|---|---|');
+          lines.push(...metricRows);
+        } else {
+          lines.push('_Keine auswertbaren Apple-Health-Werte im gewählten Zeitraum._');
+        }
+
+        // Filter transparency note
+        const filterNotes = [];
+        if (excludedToday) filterNotes.push(`heutiger laufender Tag (${fmtShortDate(todayStr)}) aus Schritte-/Energie-Ø ausgeschlossen`);
+        if (watchFreeDaysInPeriod > 0) filterNotes.push(`${watchFreeDaysInPeriod} Watch-${watchFreeDaysInPeriod === 1 ? 'freier Tag' : 'freie Tage'} (Aktiv-kcal = 0) aus Energie-Ø ausgeschlossen`);
+        if (filterNotes.length) {
+          lines.push(`*Filterhinweis: ${filterNotes.join('; ')}.*`);
+        }
+
+        // Compact daily table of the last 7 completed days
+        const last7Completed = completedAll.filter(h => h.d >= dayNumToIso(endCompletedDayNum - 6) && h.d <= compEndIso);
+        if (last7Completed.length) {
+          lines.push('');
+          lines.push(`### Letzte ${last7Completed.length} abgeschlossene Tage (${fmtRange(last7Completed[0].d, last7Completed[last7Completed.length - 1].d)})`);
+          lines.push('| Datum | Schritte | Aktiv / Gesamt kcal | Schlaf / Wach | RHR | HRV |');
+          lines.push('|---|---:|---:|---|---:|---:|');
+          for (const h of last7Completed) {
+            const stTxt = (h.steps != null && h.steps > 0) ? fmtInt.format(Math.round(h.steps)) : '–';
+            const enTxt = h.watchValidEnergy
+              ? `${fmtInt.format(Math.round(h.activeKcal))} / ${h.totalKcal != null ? fmtInt.format(Math.round(h.totalKcal)) : '–'}`
+              : '– *(Watch-frei)*';
+            const slTxt = h.sleep != null && h.sleep > 0
+              ? `${fmtHoursHM(h.sleep)}${h.sleepAwake != null ? ` / ${Math.round(h.sleepAwake)}m` : ''}`
+              : '–';
+            const rhrTxt = (h.rhr != null && h.rhr > 0) ? `${Math.round(h.rhr)} bpm` : '–';
+            const hrvTxt = (h.hrv != null && h.hrv > 0) ? `${Math.round(h.hrv)} ms` : '–';
+            lines.push(`| ${fmtWdShort(h.d)} | ${stTxt} | ${enTxt} | ${slTxt} | ${rhrTxt} | ${hrvTxt} |`);
+          }
+        }
+
+        // If today has morning sleep/RHR/HRV, show a 1-line note right below the completed table
+        const todayHealth = normHealth.find(h => h.d === todayStr);
+        if (todayHealth && refDate === todayStr) {
+          const morningParts = [];
+          if (todayHealth.sleep != null && todayHealth.sleep > 0) {
+            morningParts.push(`Schlaf ${fmtHoursHM(todayHealth.sleep)}${todayHealth.sleepAwake != null ? ` (Wach ${Math.round(todayHealth.sleepAwake)}m)` : ''}`);
+          }
+          if (todayHealth.rhr != null && todayHealth.rhr > 0) morningParts.push(`RHR ${Math.round(todayHealth.rhr)} bpm`);
+          if (todayHealth.hrv != null && todayHealth.hrv > 0) morningParts.push(`HRV ${Math.round(todayHealth.hrv)} ms`);
+          if (morningParts.length) {
+            lines.push(`*Heute (${fmtWdShort(todayStr)}, laufender Tag): ${morningParts.join(' · ')} — Schritte/Energie noch nicht im Schnitt.*`);
+          }
+        }
+      }
+
+      return lines.join('\n').trim() + '\n';
+    }
+
+    // Coach-Export Modal Wiring
+    const coachModal = document.getElementById('coach-modal');
+    const coachPreview = document.getElementById('coach-preview');
+    const coachNoteInput = document.getElementById('coach-note-input');
+    const coachMetaCount = document.getElementById('coach-meta-count');
+    const coachCopyBtn = document.getElementById('coach-copy-btn');
+    const coachDownloadBtn = document.getElementById('coach-download-btn');
+    const coachStatus = document.getElementById('coach-status');
+    let coachPresetDays = 7;
+    let latestCoachMd = '';
+    let coachCopyResetTimer = null;
+
+    function refreshCoachPreview() {
+      latestCoachMd = generateCoachMarkdown(coachPresetDays, coachNoteInput?.value || '');
+      if (coachPreview) coachPreview.value = latestCoachMd;
+      if (coachMetaCount) {
+        const chars = latestCoachMd.length;
+        const words = latestCoachMd.trim() ? latestCoachMd.trim().split(/\s+/).length : 0;
+        coachMetaCount.textContent = `${fmtInt.format(chars)} Zeichen · ${fmtInt.format(words)} Wörter`;
+      }
+      document.querySelectorAll('[data-coach-preset]').forEach(btn => {
+        btn.setAttribute('data-active', String(parseInt(btn.dataset.coachPreset, 10) === coachPresetDays));
+      });
+    }
+
+    function openCoachModal() {
+      if (!coachModal) return;
+      if (coachStatus) coachStatus.textContent = '';
+      refreshCoachPreview();
+      coachModal.classList.remove('hidden');
+      coachModal.classList.add('flex');
+    }
+
+    function closeCoachModal() {
+      if (!coachModal) return;
+      coachModal.classList.add('hidden');
+      coachModal.classList.remove('flex');
+    }
+
+    document.getElementById('coach-export-btn')?.addEventListener('click', openCoachModal);
+    document.getElementById('cm-close')?.addEventListener('click', closeCoachModal);
+    coachModal?.addEventListener('click', (e) => { if (e.target === coachModal) closeCoachModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && coachModal && !coachModal.classList.contains('hidden')) closeCoachModal();
+    });
+
+    document.querySelectorAll('[data-coach-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        coachPresetDays = parseInt(btn.dataset.coachPreset, 10) || 7;
+        if (coachStatus) coachStatus.textContent = '';
+        refreshCoachPreview();
+      });
+    });
+
+    coachNoteInput?.addEventListener('input', () => {
+      if (coachStatus) coachStatus.textContent = '';
+      refreshCoachPreview();
+    });
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (_) {}
+      let ok = false;
+      try { ok = Boolean(document.execCommand && document.execCommand('copy')); } catch (_) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+
+    coachCopyBtn?.addEventListener('click', async () => {
+      if (!latestCoachMd) return;
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(latestCoachMd);
+          copied = true;
+        } catch (_) {
+          copied = copyTextFallback(latestCoachMd);
+        }
+      } else {
+        copied = copyTextFallback(latestCoachMd);
+      }
+      if (copied) {
+        const origText = 'In Zwischenablage kopieren';
+        coachCopyBtn.textContent = 'Kopiert ✓';
+        if (coachStatus) coachStatus.textContent = 'Bereit zum Einfügen';
+        clearTimeout(coachCopyResetTimer);
+        coachCopyResetTimer = setTimeout(() => {
+          coachCopyBtn.textContent = origText;
+        }, 2200);
+      } else {
+        coachPreview?.focus();
+        coachPreview?.select();
+        if (coachStatus) coachStatus.textContent = 'Markiert — bitte manuell kopieren';
+      }
+    });
+
+    coachDownloadBtn?.addEventListener('click', () => {
+      if (!latestCoachMd) return;
+      const blob = new Blob([latestCoachMd], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `coach-export-${todayIso()}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (coachStatus) coachStatus.textContent = `Download: coach-export-${todayIso()}.md`;
     });
 
     // Initialize
