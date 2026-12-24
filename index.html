@@ -87,9 +87,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)] truncate">
               Fortschritts-Dashboard
             </h1>
-            <span id="data-badge" class="text-xs px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] num whitespace-nowrap">RENPHO · Strong</span>
+            <span id="data-badge" class="text-xs px-2 py-0.5 rounded-md bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)] num whitespace-nowrap">Waage · Strong</span>
           </div>
-          <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">16 Waage-Messungen · 422 Workouts · Bauch 96,5 cm · Stand 10.12.2026</p>
+          <p id="header-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">16 Gewichte · 422 Workouts · Bauch 96,5 cm · Stand 10.12.2026</p>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
@@ -104,9 +104,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               <option value="all">Gesamt (2022–2026)</option>
             </select>
           </div>
-          <button id="sync-folder-btn" type="button" title="CSV-Dateien direkt aus deinem iCloud-Ordner synchronisieren" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer items-center gap-1.5 whitespace-nowrap flex">
+          <button id="sync-folder-btn" type="button" title="CSV-Dateien direkt aus deinem Google-Drive-Ordner synchronisieren" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer items-center gap-1.5 whitespace-nowrap flex">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
-            <span id="sync-folder-label">iCloud-Ordner verknüpfen</span>
+            <span id="sync-folder-label">Google-Drive-Ordner verknüpfen</span>
           </button>
           <button id="coach-export-btn" type="button" title="Kompakten Markdown-Bericht für KI-Fitness-Coaching erzeugen" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M9 12h6"></path><path d="M9 16h4"></path></svg>
@@ -175,8 +175,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     <div class="w-full max-w-lg rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
         <div>
-          <h2 class="text-base font-semibold text-[var(--foreground)]">Daten importieren (CSV / Apple Health ZIP)</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">RENPHO, Strong, Bauchumfang &amp; Apple Health (export.zip / .xml / .csv)</p>
+          <h2 class="text-base font-semibold text-[var(--foreground)]">Daten importieren (CSV / Health Auto Export)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Health Auto Export (inkl. Gewicht), Strong, Bauchumfang &amp; optional RENPHO</p>
         </div>
         <button id="im-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
           Schließen
@@ -186,8 +186,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         <div id="im-folder-box" class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-2 text-xs">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div class="font-medium text-[var(--foreground)]">iCloud-Ordner-Sync (Edge / Chrome)</div>
-              <div id="im-folder-info" class="text-[var(--muted-foreground)] mt-0.5">Wähle einmalig deinen Ordner „iCloud Drive/Fitness“</div>
+              <div class="font-medium text-[var(--foreground)]">Google-Drive-Ordner-Sync (Edge / Chrome)</div>
+              <div id="im-folder-info" class="text-[var(--muted-foreground)] mt-0.5">Wähle einmalig deinen Google-Drive-Ordner „Health Auto Export/Fitness-Coach“</div>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="im-pick-folder-btn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">
@@ -202,7 +202,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
         <div id="dropzone" class="rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--content)] p-6 text-center transition cursor-pointer hover:border-[var(--primary)]">
           <p class="text-sm font-medium text-[var(--foreground)]">CSV-, JSON-, XML- oder ZIP-Dateien hierher ziehen oder klicken</p>
-          <p class="text-xs text-[var(--muted-foreground)] mt-1">Unterstützt RENPHO, Strong, Bauchumfang &amp; Apple Health / Health Auto Export (.zip / .csv / .json / .xml)</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Health Auto Export (monatliche CSVs inkl. Gewicht), Strong, Bauchumfang &amp; optional RENPHO</p>
           <input id="csv-file-input" type="file" accept=".csv,.txt,.zip,.xml,.json,text/csv,text/plain,application/zip,application/x-zip-compressed,text/xml,application/xml,application/json" multiple="" class="hidden">
         </div>
 
@@ -233,7 +233,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       <div class="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
         <div>
           <h2 class="text-base font-semibold text-[var(--foreground)]">App für GitHub Pages / Lokal kopieren</h2>
-          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Inkl. 1-Klick-iCloud-Ordner-Sync, iPhone-Support &amp; Hell/Dunkel-Modus</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Inkl. 1-Klick-Google-Drive-Ordner-Sync, iPhone-Support &amp; Hell/Dunkel-Modus</p>
         </div>
         <button id="em-close" type="button" class="text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
           Schließen
@@ -254,7 +254,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)] mt-1">
             <li>Klicke auf <strong class="text-[var(--foreground)]">„HTML für GitHub Pages kopieren“</strong>.</li>
             <li>Erstelle auf GitHub im Repository eine neue Datei <code class="px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">index.html</code> und füge den Code ein.</li>
-            <li>Öffne deine GitHub-Pages-URL in Edge und klicke dort auf <strong class="text-[var(--foreground)]">„iCloud-Ordner verknüpfen“</strong> → <code>iCloud Drive/Fitness</code>.</li>
+            <li>Öffne deine GitHub-Pages-URL in Edge und klicke dort auf <strong class="text-[var(--foreground)]">„Google-Drive-Ordner verknüpfen“</strong> → <code>Health Auto Export/Fitness-Coach</code>.</li>
           </ol>
         </div>
 
@@ -676,7 +676,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showSyncToast(`✓ bauchumfang.csv (${state.waist.length} Messungen) exportiert — optional in iCloud Drive/Fitness sichern.`);
+      showSyncToast(`✓ bauchumfang.csv (${state.waist.length} Messungen) exportiert — optional in Google Drive (Health Auto Export/Fitness-Coach) sichern.`);
     }
 
     // =========================================================================
@@ -2288,8 +2288,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         waist: { label: 'Bauchumfang', unit: 'cm', dec: 1, color: 'var(--chart-3)' }
       };
 
+      const hasBia = scale.some(s => s.bf != null || s.mm != null);
+      const visibleMetrics = Object.entries(metrics).filter(([k]) => {
+        if (k === 'w' || k === 'waist') return true;
+        return scale.some(s => s[k] != null);
+      });
+
       if (!scale.length && state.bodyMetric !== 'waist') {
         state.bodyMetric = 'waist';
+      } else if (state.bodyMetric !== 'waist' && !visibleMetrics.some(([k]) => k === state.bodyMetric)) {
+        state.bodyMetric = scale.length ? 'w' : 'waist';
       }
       const isWaist = state.bodyMetric === 'waist';
       const m = metrics[state.bodyMetric] || metrics.w;
@@ -2314,12 +2322,13 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const workoutByDay = new Map();
       state.workouts.forEach(w => workoutByDay.set(w.d, w));
 
-      // Body composition bar segments (when RENPHO data exists)
+      // Body composition bar segments (only when optional RENPHO BIA data exists)
       const latest = scale.length ? scale[scale.length - 1] : null;
-      const skelPct = latest ? (latest.smp || 0) : 0;
-      const otherMuscPct = latest ? Math.max((latest.mp || 0) - skelPct, 0) : 0;
-      const bonePct = latest ? (latest.bp || 0) : 0;
-      const fatPct = latest ? (latest.bf || 0) : 0;
+      const latestBia = [...scale].reverse().find(s => s.bf != null && s.mm != null && s.smm != null) || null;
+      const skelPct = latestBia ? (latestBia.smp || 0) : 0;
+      const otherMuscPct = latestBia ? Math.max((latestBia.mp || 0) - skelPct, 0) : 0;
+      const bonePct = latestBia ? (latestBia.bp || 0) : 0;
+      const fatPct = latestBia ? (latestBia.bf || 0) : 0;
       const totalSeg = skelPct + otherMuscPct + bonePct + fatPct || 100;
 
       main.innerHTML = `
@@ -2353,7 +2362,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              ${Object.entries(metrics).map(([k, cfg]) => `
+              ${visibleMetrics.map(([k, cfg]) => `
                 <button type="button" data-body-m="${k}" data-active="${state.bodyMetric === k}"
                   class="pill-btn text-xs px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer">
                   ${cfg.label}
@@ -2397,7 +2406,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
                 </button>
               ` : ''}
               ${waist.length ? `
-                <button type="button" id="waist-export-btn" title="Als bauchumfang.csv herunterladen (z. B. für iCloud Drive/Fitness)"
+                <button type="button" id="waist-export-btn" title="Als bauchumfang.csv herunterladen (z. B. für Google Drive)"
                   class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
                   bauchumfang.csv exportieren
                 </button>
@@ -2441,17 +2450,18 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             </div>
           ` : `
             <div class="text-xs text-[var(--muted-foreground)]">
-              Tipp: Optional kannst du deine Werte als <code>bauchumfang.csv</code> in <code>iCloud Drive/Fitness</code> sichern — dann werden sie beim Klick auf „Sync“ automatisch mitgeladen.
+              Tipp: Optional kannst du deine Werte als <code>bauchumfang.csv</code> in <code>Health Auto Export/Fitness-Coach</code> sichern — dann werden sie beim Klick auf „Sync“ automatisch mitgeladen.
             </div>
           `}
         </section>
 
         ${latest ? `
-        <!-- Body Composition Breakdown + Secondary Indicators -->
+        ${latestBia ? `
+        <!-- Body Composition Breakdown + Secondary Indicators (optional RENPHO BIA data) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-7 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
             <h2 class="text-sm sm:text-base font-semibold">Körperzusammensetzung</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Stand ${fmtDateDE(latest.d)} · ${fmt2.format(latest.w)} kg Gesamtgewicht</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Stand ${fmtDateDE(latestBia.d)} · ${fmt2.format(latestBia.w)} kg Gesamtgewicht</p>
 
             <!-- Stacked Bar -->
             <div class="h-5 w-full rounded-lg overflow-hidden flex mt-4 bg-[var(--content)]">
@@ -2464,54 +2474,55 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             <div class="grid grid-cols-2 gap-3 mt-4 text-xs">
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--content)]">
                 <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-1)]"></span>Skelettmuskel</span>
-                <span class="font-medium num">${fmt2.format(latest.smm)} kg (${fmt1.format(latest.smp)} %)</span>
+                <span class="font-medium num">${fmtVar(latestBia.smm, 2)} kg${latestBia.smp != null ? ` (${fmt1.format(latestBia.smp)} %)` : ''}</span>
               </div>
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--content)]">
                 <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-2)]"></span>Übrige Muskelmasse</span>
-                <span class="font-medium num">${fmt2.format(latest.mm - latest.smm)} kg (${fmt1.format(otherMuscPct)} %)</span>
+                <span class="font-medium num">${fmt2.format(latestBia.mm - latestBia.smm)} kg (${fmt1.format(otherMuscPct)} %)</span>
               </div>
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--content)]">
                 <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-4)]"></span>Körperfett</span>
-                <span class="font-medium num">${fmt2.format(latest.bfm)} kg (${fmt1.format(latest.bf)} %)</span>
+                <span class="font-medium num">${latestBia.bfm != null ? `${fmt2.format(latestBia.bfm)} kg ` : ''}(${fmt1.format(latestBia.bf)} %)</span>
               </div>
               <div class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--content)]">
                 <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-[var(--chart-5)]"></span>Knochenmasse</span>
-                <span class="font-medium num">${fmt2.format(latest.bm)} kg (${fmt1.format(latest.bp)} %)</span>
+                <span class="font-medium num">${latestBia.bm != null ? `${fmt2.format(latestBia.bm)} kg` : '–'}${latestBia.bp != null ? ` (${fmt1.format(latestBia.bp)} %)` : ''}</span>
               </div>
             </div>
           </div>
 
           <div class="lg:col-span-5 rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5">
             <h2 class="text-sm sm:text-base font-semibold">Weitere Biometrie-Werte</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Letzte Messung (${fmtDateDE(latest.d)}, ${latest.t} Uhr)</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Letzte BIA-Messung (${fmtDateDE(latestBia.d)}${latestBia.t ? `, ${latestBia.t} Uhr` : ''})</p>
             <div class="grid grid-cols-2 gap-2.5 mt-4 text-xs">
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">BMI</div>
-                <div class="text-sm font-semibold num mt-0.5">${fmt1.format(latest.bmi)}</div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.bmi != null ? fmt1.format(latestBia.bmi) : '–'}</div>
               </div>
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">Viszeralfett</div>
-                <div class="text-sm font-semibold num mt-0.5">${latest.visc} <span class="text-xs font-normal text-[var(--success)]">(Normal)</span></div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.visc != null ? `${latestBia.visc} <span class="text-xs font-normal text-[var(--success)]">(Normal)</span>` : '–'}</div>
               </div>
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">Körperwasser</div>
-                <div class="text-sm font-semibold num mt-0.5">${fmt1.format(latest.wat)} % <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmt1.format(latest.watm)} kg)</span></div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.wat != null ? `${fmt1.format(latestBia.wat)} %` : '–'}${latestBia.watm != null ? ` <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmt1.format(latestBia.watm)} kg)</span>` : ''}</div>
               </div>
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">Protein</div>
-                <div class="text-sm font-semibold num mt-0.5">${fmt1.format(latest.prot)} % <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmt1.format(latest.protm)} kg)</span></div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.prot != null ? `${fmt1.format(latestBia.prot)} %` : '–'}${latestBia.protm != null ? ` <span class="text-xs font-normal text-[var(--muted-foreground)]">(${fmt1.format(latestBia.protm)} kg)</span>` : ''}</div>
               </div>
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">Grundumsatz (BMR)</div>
-                <div class="text-sm font-semibold num mt-0.5">${fmtInt.format(latest.bmr)} kcal</div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.bmr != null ? `${fmtInt.format(latestBia.bmr)} kcal` : '–'}</div>
               </div>
               <div class="p-2.5 rounded-lg bg-[var(--content)]">
                 <div class="text-[var(--muted-foreground)]">Stoffwechselalter</div>
-                <div class="text-sm font-semibold num mt-0.5">${latest.age} Jahre</div>
+                <div class="text-sm font-semibold num mt-0.5">${latestBia.age != null ? `${latestBia.age} Jahre` : '–'}</div>
               </div>
             </div>
           </div>
         </section>
+        ` : ''}
 
         <!-- Weigh-In Log Table -->
         <section class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
@@ -2526,10 +2537,12 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
                   <th class="py-2.5 px-4 font-medium">Datum</th>
                   <th class="py-2.5 px-3 font-medium text-right">Gewicht</th>
                   <th class="py-2.5 px-3 font-medium text-right">Δ Vortag</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Körperfett</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Muskelmasse</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Skelettm.</th>
-                  <th class="py-2.5 px-3 font-medium text-right">Wasser</th>
+                  ${hasBia ? `
+                    <th class="py-2.5 px-3 font-medium text-right">Körperfett</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Muskelmasse</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Skelettm.</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Wasser</th>
+                  ` : ''}
                   <th class="py-2.5 px-4 font-medium">Training</th>
                 </tr>
               </thead>
@@ -2540,13 +2553,15 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
                   const wk = workoutByDay.get(s.d);
                   return `
                     <tr class="hover:bg-[var(--content)] transition">
-                      <td class="py-2.5 px-4 font-medium whitespace-nowrap">${fmtDateDE(s.d)} <span class="text-[var(--muted-foreground)] font-normal">${s.t}</span></td>
+                      <td class="py-2.5 px-4 font-medium whitespace-nowrap">${fmtDateDE(s.d)}${s.t ? ` <span class="text-[var(--muted-foreground)] font-normal">${s.t}</span>` : ''}</td>
                       <td class="py-2.5 px-3 text-right font-semibold">${fmt2.format(s.w)} kg</td>
                       <td class="py-2.5 px-3 text-right ${dw === null ? 'text-[var(--muted-foreground)]' : dw > 0 ? 'text-[var(--warning)]' : dw < 0 ? 'text-[var(--success)]' : 'text-[var(--muted-foreground)]'}">${dw === null ? '–' : fmtSigned(dw, 2)}</td>
-                      <td class="py-2.5 px-3 text-right">${fmt1.format(s.bf)} %</td>
-                      <td class="py-2.5 px-3 text-right">${fmt2.format(s.mm)} kg</td>
-                      <td class="py-2.5 px-3 text-right">${fmt2.format(s.smm)} kg</td>
-                      <td class="py-2.5 px-3 text-right">${fmt1.format(s.wat)} %</td>
+                      ${hasBia ? `
+                        <td class="py-2.5 px-3 text-right">${s.bf != null ? `${fmt1.format(s.bf)} %` : '–'}</td>
+                        <td class="py-2.5 px-3 text-right">${s.mm != null ? `${fmt2.format(s.mm)} kg` : '–'}</td>
+                        <td class="py-2.5 px-3 text-right">${s.smm != null ? `${fmt2.format(s.smm)} kg` : '–'}</td>
+                        <td class="py-2.5 px-3 text-right">${s.wat != null ? `${fmt1.format(s.wat)} %` : '–'}</td>
+                      ` : ''}
                       <td class="py-2.5 px-4 whitespace-nowrap">
                         ${wk ? `<button type="button" data-workout-click="${wk.id}" class="text-[var(--link)] hover:underline cursor-pointer">${esc(wk.name)}</button>` : '<span class="text-[var(--muted-foreground)]">–</span>'}
                       </td>
@@ -2559,7 +2574,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         </section>
         ` : `
           <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-8 text-center text-xs text-[var(--muted-foreground)]">
-            Noch keine RENPHO-Waagedaten geladen — importiere eine CSV über den Button oben rechts oder synchronisiere deinen iCloud-Ordner.
+            Noch keine Gewichtsdaten geladen — synchronisiere deinen Google-Drive-Ordner (<code>Health Auto Export/Fitness-Coach</code>) oder importiere CSVs oben rechts.
           </div>
         `}
       `;
@@ -2601,18 +2616,22 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           });
         }
       } else if (state.bodyGranularity === 'daily') {
-        pts = scale.map((s, idx) => {
-          const prev = idx > 0 ? scale[idx - 1] : null;
+        const validScale = scale.filter(s => s[state.bodyMetric] != null);
+        pts = validScale.map((s, idx) => {
+          const prev = idx > 0 ? validScale[idx - 1] : null;
           const dv = prev ? s[state.bodyMetric] - prev[state.bodyMetric] : null;
           const wk = workoutByDay.get(s.d);
+          const biaLine = (s.bf != null && s.mm != null)
+            ? `Körperfett: ${fmt1.format(s.bf)} % · Muskel: ${fmt2.format(s.mm)} kg`
+            : '';
           return {
             xLabel: fmtShortDate(s.d),
-            fullLabel: `${fmtWeekdayDate(s.d)} (${s.t})`,
+            fullLabel: s.t ? `${fmtWeekdayDate(s.d)} (${s.t})` : fmtWeekdayDate(s.d),
             y: s[state.bodyMetric],
             workoutName: wk ? wk.name : null,
             subLines: [
               dv !== null ? `Δ zum Vortag: ${fmtSigned(dv, m.dec, m.unit)}` : 'Erster Messwert',
-              `Körperfett: ${fmt1.format(s.bf)} % · Muskel: ${fmt2.format(s.mm)} kg`,
+              biaLine,
               wk ? `Workout: ${wk.name} (${fmtInt.format(Math.round(wk.totalVol))} kg)` : ''
             ].filter(Boolean)
           };
@@ -3519,7 +3538,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <section class="max-w-xl mx-auto my-4 rounded-xl bg-[var(--card)] border border-[var(--border)] p-6 space-y-3 text-center">
             <h2 class="text-base font-semibold text-[var(--foreground)]">Noch keine Apple-Health-Daten geladen</h2>
             <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              Lege deine Apple-Health-<code class="px-1 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">export.zip</code> (oder <code>apple_health.csv</code>) in <code>iCloud Drive/Fitness</code> ab und klicke oben auf <strong>Sync</strong> — oder wähle die ZIP-Datei direkt hier aus.
+              Lege deine monatlichen Health-Auto-Export-CSVs (z. B. <code class="px-1 py-0.5 rounded bg-[var(--content)] border border-[var(--border)]">Fitness_Health-HealthMetrics-YYYY-MM.csv</code>) in Google Drive unter <code>Health Auto Export/Fitness-Coach</code> ab und klicke oben auf <strong>Sync</strong> — oder wähle die Dateien direkt hier aus.
             </p>
             <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
               Ausgelesen werden: <strong>Schritte</strong>, <strong>Aktive Energie &amp; Ruheenergie</strong>, <strong>Schlaf (Total &amp; Wach)</strong>, <strong>Ruhepuls</strong>, <strong>HRV</strong> und <strong>VO₂max</strong> — zu 100 % lokal per Streaming (auch für sehr große Archive).
@@ -4230,7 +4249,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
                         ? 'bg-[var(--content)] border-[var(--primary)] text-[var(--foreground)] font-medium'
                         : 'bg-[var(--content)] border-[var(--border)] text-[var(--muted-foreground)]';
                   const tip = d.scale
-                    ? esc(`<div class="font-semibold">${fmtWeekdayDate(d.iso)}</div><div class="num mt-0.5">${fmt2.format(d.scale.w)} kg · ${fmt1.format(d.scale.bf)} % KFA</div>`)
+                    ? esc(`<div class="font-semibold">${fmtWeekdayDate(d.iso)}</div><div class="num mt-0.5">${fmt2.format(d.scale.w)} kg${d.scale.bf != null ? ` · ${fmt1.format(d.scale.bf)} % KFA` : ''}</div>`)
                     : esc(`<div class="font-semibold">${fmtWeekdayDate(d.iso)}</div><div class="text-[var(--muted-foreground)] mt-0.5">${d.isFuture ? 'Steht noch bevor' : 'Keine Waage-Messung'}</div>`);
                   return `
                     <div ${styleAttr} data-tip="${tip}" class="h-10 rounded-lg border flex flex-col items-center justify-center text-xs leading-tight cursor-default ${cls}">
@@ -4640,7 +4659,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         const grouped = new Map();
         for (const r of records) {
           const order = (r['Reihenfolge festlegen'] || r['Set Order'] || '').trim();
-          if (order === 'Ruhezeit' || order === 'Rest Timer') continue;
+          if (/^(ruhezeit|rest\s*timer)$/i.test(order)) continue;
           const dt = (r['Datum'] || r['Date'] || '').slice(0, 16);
           const exName = (r['Name der Übung'] || r['Exercise Name'] || '').trim();
           if (!dt || !exName) continue;
@@ -4648,6 +4667,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           const dur = parseDuration(r['Dauer'] || r['Duration'] || '');
           const w = parseNum(r['Gewicht'] ?? r['Weight']) || 0;
           const reps = parseNum(r['Wiederh.'] ?? r['Reps']) || 0;
+          // Count numeric set orders (1,2,3...) and markers like F (Failure) as working sets; ignore empty rows without reps/weight
+          if (reps <= 0 && w <= 0) continue;
           if (!grouped.has(dt)) grouped.set(dt, { dt, name: wn, dur, exMap: new Map() });
           const wk = grouped.get(dt);
           if (!wk.exMap.has(exName)) wk.exMap.set(exName, []);
@@ -4749,6 +4770,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       if (/aktive\s*energie|active\s*energy|aktivkalorien/i.test(h)) return { key: 'activeKcal', mode: 'sum', factor: eFactor };
       if (/ruheenergie|ruheeintr[aä]ge|ruhekalorien|resting\s*energy|basal\s*energy/i.test(h)) return { key: 'basalKcal', mode: 'sum', factor: eFactor };
       if (/gesamtenergie|total\s*energy/i.test(h)) return { key: 'totalKcal', mode: 'sum', factor: eFactor };
+      if (/^(gewicht|weight|body\s*mass|k[oö]rpergewicht)\s*(\((kg|lb|lbs)\))?$/i.test(h)) {
+        const isLb = /\((lb|lbs)\)/i.test(h);
+        return { key: 'weightKg', mode: 'avg', factor: isLb ? 0.45359237 : 1 };
+      }
       if (/ruhepuls|ruheherzfrequenz|resting\s*heart\s*rate|\brhr\b/i.test(h)) return { key: 'rhr', mode: 'avg', factor: 1 };
       if (!/recovery\s*hrv/i.test(h) && /herzfrequenzvariabilit|heart\s*rate\s*variability|\bhrv\b/i.test(h)) return { key: 'hrv', mode: 'avg', factor: 1 };
       if (/vo2\s*max|vo₂\s*max/i.test(h)) return { key: 'vo2', mode: 'avg', factor: 1 };
@@ -4769,11 +4794,31 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (/step|schritt/.test(fl)) return { key: 'steps', mode: 'sum', factor: 1 };
         if (/active.?energy|aktive.?energie/.test(fl)) return { key: 'activeKcal', mode: 'sum', factor: eFactor };
         if (/resting.?energy|basal.?energy|ruheenergie|ruheeintr/.test(fl)) return { key: 'basalKcal', mode: 'sum', factor: eFactor };
+        if (/weight|gewicht|body.?mass/.test(fl)) return { key: 'weightKg', mode: 'avg', factor: 1 };
         if (/resting.?heart|ruhepuls|ruheherz/.test(fl)) return { key: 'rhr', mode: 'avg', factor: 1 };
         if (/variability|hrv|herzfrequenzvar/.test(fl)) return { key: 'hrv', mode: 'avg', factor: 1 };
         if (/vo2/.test(fl)) return { key: 'vo2', mode: 'avg', factor: 1 };
       }
       return null;
+    }
+
+    function mergeScaleWeightsFromHealth(weightEntries, merge) {
+      if (!weightEntries || !weightEntries.length) return { total: 0, added: 0 };
+      const byDate = new Map(merge ? state.scale.map(s => [s.d, { ...s }]) : []);
+      const prevCount = byDate.size;
+      for (const item of weightEntries) {
+        if (!item.d || item.w == null || !Number.isFinite(item.w) || item.w < 20 || item.w > 350) continue;
+        const wRounded = Math.round(item.w * 100) / 100;
+        const prev = byDate.get(item.d);
+        if (prev) {
+          // Keep any existing optional RENPHO BIA fields while updating daily weight from Health
+          byDate.set(item.d, { ...prev, w: wRounded });
+        } else {
+          byDate.set(item.d, { d: item.d, w: wRounded });
+        }
+      }
+      state.scale = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+      return { total: weightEntries.length, added: Math.max(state.scale.length - prevCount, 0) };
     }
 
     function parseHealthAutoExportCSV(headers, rawRows, merge, fileName = '') {
@@ -4862,7 +4907,13 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       const daysOut = [];
+      const weightEntries = [];
       for (const [d, acc] of dayAcc.entries()) {
+        if (acc.avgs.weightKg?.count) {
+          const wVal = acc.avgs.weightKg.sum / acc.avgs.weightKg.count;
+          if (wVal >= 20 && wVal <= 350) weightEntries.push({ d, w: wVal });
+        }
+
         const obj = { d };
         if (acc.sums.steps > 0) obj.steps = Math.round(acc.sums.steps);
         if (acc.sums.activeKcal > 0) obj.activeKcal = Math.round(acc.sums.activeKcal);
@@ -4886,9 +4937,19 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (Object.keys(obj).length > 1) daysOut.push(obj);
       }
 
-      if (!daysOut.length) return null;
-      const res = mergeAppleHealthDays(daysOut, merge, mappedCols.length >= 4, 3);
-      return { ...res, type: 'Health Auto Export' };
+      if (!daysOut.length && !weightEntries.length) return null;
+      const wRes = mergeScaleWeightsFromHealth(weightEntries, merge);
+      const hRes = daysOut.length ? mergeAppleHealthDays(daysOut, merge, mappedCols.length >= 4, 3) : { total: 0, added: 0 };
+      const detailParts = [];
+      if (daysOut.length) detailParts.push(`${daysOut.length} Health-Tage (${hRes.added} neu)`);
+      if (weightEntries.length) detailParts.push(`${weightEntries.length} Gewichte (${wRes.added} neu)`);
+      return {
+        type: 'Health Auto Export',
+        total: Math.max(hRes.total, wRes.total),
+        added: hRes.added + wRes.added,
+        weightAdded: wRes.added,
+        detail: detailParts.join(' · ')
+      };
     }
 
     function importHealthAutoExportJSON(text, merge) {
@@ -4947,6 +5008,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (name === 'step_count') { target = 'steps'; mode = 'sum'; }
         else if (name === 'active_energy' || name === 'active_energy_burned') { target = 'activeKcal'; mode = 'sum'; factor = isKj ? (1 / 4.184) : 1; }
         else if (name === 'basal_energy_burned' || name === 'resting_energy') { target = 'basalKcal'; mode = 'sum'; factor = isKj ? (1 / 4.184) : 1; }
+        else if (name === 'weight_body_mass' || name === 'body_mass' || name === 'weight') { target = 'weightKg'; mode = 'avg'; factor = (units === 'lb' || units === 'lbs') ? 0.45359237 : 1; }
         else if (name === 'resting_heart_rate') { target = 'rhr'; mode = 'avg'; }
         else if (name === 'heart_rate_variability' || name === 'heart_rate_variability_sdnn') { target = 'hrv'; mode = 'avg'; }
         else if (name === 'vo2_max') { target = 'vo2'; mode = 'avg'; }
@@ -4969,7 +5031,12 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
 
       const daysOut = [];
+      const weightEntries = [];
       for (const [d, acc] of dayAcc.entries()) {
+        if (acc.avgs.weightKg?.count) {
+          const wVal = acc.avgs.weightKg.sum / acc.avgs.weightKg.count;
+          if (wVal >= 20 && wVal <= 350) weightEntries.push({ d, w: wVal });
+        }
         const obj = { d };
         if (acc.sums.steps > 0) obj.steps = Math.round(acc.sums.steps);
         if (acc.sums.activeKcal > 0) obj.activeKcal = Math.round(acc.sums.activeKcal);
@@ -4983,9 +5050,10 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (acc.avgs.vo2?.count) obj.vo2 = Math.round((acc.avgs.vo2.sum / acc.avgs.vo2.count) * 10) / 10;
         if (Object.keys(obj).length > 1) daysOut.push(obj);
       }
-      if (!daysOut.length) return { type: 'unknown', added: 0 };
-      const res = mergeAppleHealthDays(daysOut, merge, true, 3);
-      return { ...res, type: 'Health Auto Export JSON' };
+      if (!daysOut.length && !weightEntries.length) return { type: 'unknown', added: 0 };
+      const wRes = mergeScaleWeightsFromHealth(weightEntries, merge);
+      const hRes = daysOut.length ? mergeAppleHealthDays(daysOut, merge, true, 3) : { total: 0, added: 0 };
+      return { ...hRes, type: 'Health Auto Export JSON', added: hRes.added + wRes.added };
     }
 
     // =========================================================================
@@ -5402,10 +5470,14 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const name = typeof fileOrName === 'string' ? fileOrName : (fileOrName?.name || '');
       const base = name.split('/').pop().toLowerCase();
       const lastMod = typeof fileOrName === 'object' ? (fileOrName?.lastModified || 0) : 0;
-      // Extract latest YYYY-MM-DD date from filename (e.g. HealthAutoExport-2026-11-20-2026-12-20.csv)
-      const dateMatches = base.match(/\d{4}-\d{2}-\d{2}/g);
-      const endDate = dateMatches && dateMatches.length ? dateMatches[dateMatches.length - 1] : '';
-      // Tier: 0 = legacy Kurzbefehl CSV, 1 = generic/Apple Health XML, 2 = Health Auto Export (processed last, oldest->newest)
+      // Extract latest YYYY-MM-DD or YYYY-MM date from filename (e.g. Fitness_Health-HealthMetrics-2026-12.csv)
+      const dateMatches = base.match(/\d{4}-\d{2}(?:-\d{2})?/g);
+      let endDate = '';
+      if (dateMatches && dateMatches.length) {
+        const raw = dateMatches[dateMatches.length - 1];
+        endDate = raw.length === 7 ? `${raw}-00` : raw;
+      }
+      // Tier: 0 = legacy Kurzbefehl CSV, 1 = generic/Apple Health XML/Strong, 2 = Health Auto Export / HealthMetrics (processed last, oldest->newest)
       const isHae = /healthautoexport|healthmetrics/i.test(base);
       const isLegacyShortcut = /apple_health|kurzbefehl/i.test(base) && !isHae;
       const tier = isLegacyShortcut ? 0 : (isHae ? 2 : 1);
@@ -5421,6 +5493,27 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         if (ka.lastMod !== kb.lastMod) return ka.lastMod - kb.lastMod;
         return ka.base.localeCompare(kb.base);
       });
+    }
+
+    // If duplicate strong_workouts*.csv files exist (e.g. "strong_workouts (1).csv"), keep ONLY the most recently modified one
+    function deduplicateStrongFiles(files) {
+      const isStrongFile = (f) => /^strong_workouts.*\.csv$/i.test((f?.name || '').split('/').pop());
+      const dupNum = (name) => {
+        const m = String(name || '').match(/\((\d+)\)|-(\d+)\.csv$/i);
+        return m ? parseInt(m[1] || m[2], 10) : 0;
+      };
+      const strongs = files.filter(isStrongFile);
+      if (strongs.length <= 1) return { files, skippedStrong: 0 };
+      strongs.sort((a, b) => {
+        const lmDiff = (b.lastModified || 0) - (a.lastModified || 0);
+        if (lmDiff !== 0) return lmDiff;
+        const dnDiff = dupNum(b.name) - dupNum(a.name);
+        if (dnDiff !== 0) return dnDiff;
+        return (b.name || '').localeCompare(a.name || '');
+      });
+      const winner = strongs[0];
+      const filtered = files.filter(f => !isStrongFile(f) || f === winner);
+      return { files: filtered, skippedStrong: strongs.length - 1 };
     }
 
     async function importFileSmart(file, merge, onProgress) {
@@ -5455,7 +5548,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           !e.name.startsWith('__MACOSX/') && !e.name.endsWith('/') && /\.(csv|txt|json)$/i.test(e.name) && !isHealthAutoExportNoiseFile(e.name)
         );
         // Prefer main HealthAutoExport / HealthMetrics summary files if present in the ZIP
-        const mainHaeEntries = allDataEntries.filter(e => /(^|\/)(HealthAutoExport|HealthMetrics)[^/]*\.(csv|json)$/i.test(e.name));
+        const mainHaeEntries = allDataEntries.filter(e => /(^|\/)[^/]*(HealthAutoExport|HealthMetrics)[^/]*\.(csv|json)$/i.test(e.name));
         const dataEntries = mainHaeEntries.length ? mainHaeEntries : allDataEntries;
 
         if (dataEntries.length) {
@@ -5558,7 +5651,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const msgs = [];
       const sigs = loadArchiveSigs();
       const modalVisible = !importModal.classList.contains('hidden');
-      const orderedFiles = sortImportFilesChronologically(Array.from(fileList));
+      const { files: dedupedFiles, skippedStrong } = deduplicateStrongFiles(Array.from(fileList));
+      const orderedFiles = sortImportFilesChronologically(dedupedFiles);
       let hasImportedHealthInBatch = false;
 
       const reportProgress = (txt) => {
@@ -5590,6 +5684,9 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
         } catch (err) {
           msgs.push(`⚠️ <strong>${esc(file.name)}</strong>: ${esc(err.message)}`);
         }
+      }
+      if (skippedStrong > 0) {
+        msgs.push(`– ${skippedStrong} ältere Strong-Duplikatdatei${skippedStrong === 1 ? '' : 'en'} übersprungen.`);
       }
       saveArchiveSigs(sigs);
       saveCustomData();
@@ -5697,8 +5794,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           importBtn.className = 'text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap';
         }
       } else {
-        if (lbl) lbl.textContent = 'iCloud-Ordner verknüpfen';
-        if (info) info.textContent = 'Wähle einmalig deinen Ordner „iCloud Drive/Fitness“';
+        if (lbl) lbl.textContent = 'Google-Drive-Ordner verknüpfen';
+        if (info) info.textContent = 'Wähle einmalig deinen Google-Drive-Ordner „Health Auto Export/Fitness-Coach“';
         clearBtn?.classList.add('hidden');
       }
     }
@@ -5715,20 +5812,20 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
       const csvFiles = [];
       const archiveFiles = [];
-      let icloudPending = 0;
+      let cloudPending = 0;
 
       const collectFromDir = async (dh, depth) => {
         for await (const [name, handle] of dh.entries()) {
           if (name.startsWith('.') && !name.endsWith('.icloud')) continue;
           if (handle.kind === 'directory' && depth < 1) {
-            // Also scan one subfolder level (e.g. Health Auto Export / apple_health_export)
+            // Also scan one subfolder level (e.g. Health Auto Export / Fitness-Coach)
             try { await collectFromDir(handle, depth + 1); } catch (_) {}
             continue;
           }
           if (handle.kind !== 'file') continue;
           const cleanName = name.replace(/^\./, '').replace(/\.icloud$/i, '');
           if (isHealthAutoExportNoiseFile(cleanName)) continue;
-          if (name.endsWith('.icloud')) { icloudPending++; continue; }
+          if (name.endsWith('.icloud')) { cloudPending++; continue; }
           const lower = name.toLowerCase();
           if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
             try { csvFiles.push(await handle.getFile()); } catch (_) {}
@@ -5741,16 +5838,17 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
 
       if (!csvFiles.length && !archiveFiles.length) {
         showSyncToast(
-          icloudPending
-            ? `Keine geladenen Dateien in „${esc(dirHandle.name)}“ (${icloudPending} noch in iCloud – kurz im Finder öffnen).`
+          cloudPending
+            ? `Keine geladenen Dateien in „${esc(dirHandle.name)}“ (${cloudPending} noch in der Cloud – kurz im Finder öffnen).`
             : `Keine CSV-, JSON-, XML- oder ZIP-Dateien im Ordner „${esc(dirHandle.name)}“ gefunden.`,
           true
         );
         return;
       }
 
+      const { files: dedupedCsvs, skippedStrong } = deduplicateStrongFiles(csvFiles);
       const sortedArchives = sortImportFilesChronologically(archiveFiles);
-      const sortedCsvs = sortImportFilesChronologically(csvFiles);
+      const sortedCsvs = sortImportFilesChronologically(dedupedCsvs);
 
       const beforeScale = state.scale.length;
       const beforeWorkouts = state.workouts.length;
@@ -5785,7 +5883,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       }
       saveArchiveSigs(sigs);
 
-      // Process CSVs in chronological & priority order (legacy Kurzbefehl first, incremental HealthAutoExport oldest -> newest)
+      // Process CSVs in chronological & priority order (monthly HealthMetrics oldest -> newest, latest strong_workouts*.csv)
       for (const f of sortedCsvs) {
         const txt = await f.text();
         const res = importCSVText(txt, true, f.name);
@@ -5804,7 +5902,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const addedH = Math.max(state.health.length - beforeHealth, 0);
       const addedWaist = Math.max(state.waist.length - beforeWaist, 0);
       const deltas = [];
-      if (addedS) deltas.push(`+${addedS} Waage`);
+      if (addedS) deltas.push(`+${addedS} Gewichte`);
       if (addedW) deltas.push(`+${addedW} Workouts`);
       if (addedH) deltas.push(`+${addedH} Health-Tage`);
       if (addedWaist) deltas.push(`+${addedWaist} Bauchumfang`);
@@ -5812,10 +5910,11 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
       const healthSummary = state.health.length ? `, ${state.health.length} Health-Tage` : '';
       const waistSummary = state.waist.length ? `, ${state.waist.length} Bauchumfang` : '';
       const skipNote = skippedArchives ? ` + ${skippedArchives} unveränderte Archive` : '';
-      const icloudNote = icloudPending ? ` · <strong>⚠️ ${icloudPending} noch in iCloud</strong>` : '';
+      const strongDupNote = skippedStrong ? ` (${skippedStrong} ältere Strong-Duplikate ignoriert)` : '';
+      const cloudNote = cloudPending ? ` · <strong>⚠️ ${cloudPending} noch in der Cloud</strong>` : '';
       const warnNote = warnings.length ? ` · <strong>⚠️ ${esc(warnings.join('; '))}</strong>` : '';
       showSyncToast(
-        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien${skipNote}): ${state.scale.length} Waage, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}${icloudNote}${warnNote}`
+        `✓ Synchronisiert aus „${esc(dirHandle.name)}“ (${renphoFiles + strongFiles + healthFiles + waistFiles} Dateien${skipNote}${strongDupNote}): ${state.scale.length} Gewichte, ${state.workouts.length} Workouts${healthSummary}${waistSummary}${deltaStr}${cloudNote}${warnNote}`
       );
     }
 
@@ -5867,7 +5966,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <div class="space-y-1.5">
             <h2 class="text-lg sm:text-xl font-semibold text-[var(--foreground)]">Willkommen in deinem Fitness-Dashboard</h2>
             <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
-              Deine RENPHO-Waagedaten und Strong-Workouts werden zu <strong>100 % lokal in deinem Browser</strong> verarbeitet und gespeichert – es werden keine persönlichen Daten an einen Server gesendet.
+              Deine Apple-Health-Daten (inkl. Gewicht) und Strong-Workouts werden zu <strong>100 % lokal in deinem Browser</strong> verarbeitet und gespeichert – es werden keine persönlichen Daten an einen Server gesendet.
             </p>
           </div>
 
@@ -5876,7 +5975,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
               <button id="onb-link-folder" type="button"
                 class="w-full text-sm font-medium px-4 py-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer flex items-center justify-center gap-2">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                iCloud-Ordner verknüpfen (z. B. iCloud Drive / Fitness)
+                Google-Drive-Ordner verknüpfen (Health Auto Export / Fitness-Coach)
               </button>
               <button id="onb-pick-files" type="button"
                 class="w-full text-xs font-medium px-4 py-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
@@ -5885,15 +5984,16 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             ` : `
               <button id="onb-pick-files" type="button"
                 class="w-full text-sm font-medium px-4 py-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
-                CSV-Dateien aus iCloud Drive wählen
+                CSV-Dateien aus Google Drive wählen
               </button>
             `}
           </div>
 
           <div class="rounded-lg bg-[var(--content)] border border-[var(--border)] p-3.5 text-xs text-[var(--muted-foreground)] space-y-1">
             <div class="font-medium text-[var(--foreground)]">So einfach funktioniert der Ablauf:</div>
-            <p>1. In RENPHO &amp; Strong auf dem iPhone per <em>Teilen → In Dateien sichern</em> nach <code>iCloud Drive/Fitness</code> exportieren.</p>
-            <p>2. ${supportsDirPicker ? 'Hier einmal den Ordner verknüpfen — danach reicht künftig ein Klick auf „Sync“ oben rechts.' : 'Hier auf „CSV-Dateien aus iCloud Drive wählen“ tippen und beide Dateien markieren.'}</p>
+            <p>1. Health Auto Export schreibt monatliche CSVs (<code>Fitness_Health-HealthMetrics-YYYY-MM.csv</code> inkl. Gewicht) nach Google Drive: <code>Health Auto Export/Fitness-Coach</code>.</p>
+            <p>2. Strong-Export (<code>strong_workouts.csv</code>) im selben Ordner ablegen.</p>
+            <p>3. ${supportsDirPicker ? 'Hier einmal über Google Drive für Desktop den Ordner verknüpfen — danach reicht künftig ein Klick auf „Sync“ oben rechts.' : 'Hier auf „CSV-Dateien aus Google Drive wählen“ tippen und die Dateien markieren.'}</p>
           </div>
         </section>
       `;
@@ -5904,15 +6004,20 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
     function updateHeaderMeta() {
       const sub = document.getElementById('header-subtitle');
       const badge = document.getElementById('data-badge');
-      if (badge) badge.textContent = state.health.length ? 'RENPHO · Strong · Health' : 'RENPHO · Strong';
+      const hasBia = state.scale.some(s => s.bf != null || s.mm != null);
+      if (badge) {
+        badge.textContent = state.health.length
+          ? (hasBia ? 'Health · Strong · RENPHO' : 'Health · Strong')
+          : 'Waage · Strong';
+      }
       if (!state.scale.length && !state.workouts.length && !state.health.length && !state.waist.length) {
-        sub.textContent = 'Noch keine Daten geladen — verknüpfe deinen iCloud-Ordner oder importiere CSVs';
+        sub.textContent = 'Noch keine Daten geladen — verknüpfe deinen Google-Drive-Ordner oder importiere CSVs';
         return;
       }
       const latest = getLatestDate();
       const healthPart = state.health.length ? ` · ${state.health.length} Health-Tage` : '';
       const waistPart = state.waist.length ? ` · Bauch ${fmt1.format(state.waist[state.waist.length - 1].cm)} cm` : '';
-      sub.textContent = `${state.scale.length} Waage-Messungen · ${state.workouts.length} Workouts${healthPart}${waistPart} · Stand ${fmtDateDE(latest)}${state.isCustomData && EMBEDDED_DATA_B64 ? ' (aktualisiert)' : ''}`;
+      sub.textContent = `${state.scale.length} Gewichte · ${state.workouts.length} Workouts${healthPart}${waistPart} · Stand ${fmtDateDE(latest)}${state.isCustomData && EMBEDDED_DATA_B64 ? ' (aktualisiert)' : ''}`;
       const phaseOpt = document.querySelector('#range-select option[value="phase2026"]');
       if (phaseOpt) phaseOpt.textContent = `Aktuelle Phase (ab ${fmtDateDE(getPhaseStartDate())})`;
     }
@@ -6110,7 +6215,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
           <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)] mt-1">
             <li>Klicke auf <strong class="text-[var(--foreground)]">„HTML für GitHub Pages kopieren“</strong>.</li>
             <li>Erstelle auf GitHub im Repository eine neue Datei <code class="px-1 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">index.html</code> und füge den Code ein.</li>
-            <li>Öffne deine GitHub-Pages-URL in Edge und klicke dort auf <strong class="text-[var(--foreground)]">„iCloud-Ordner verknüpfen“</strong> → <code>iCloud Drive/Fitness</code>.</li>
+            <li>Öffne deine GitHub-Pages-URL in Edge und klicke dort auf <strong class="text-[var(--foreground)]">„Google-Drive-Ordner verknüpfen“</strong> → <code>Health Auto Export/Fitness-Coach</code>.</li>
           </ol>
         `;
       } else {
@@ -7241,8 +7346,8 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14
             var IS_MAC = true;
             var SHIFTED_SYMBOL_TO_KEY = {"!":"1","@":"2","#":"3","$":"4","%":"5","^":"6","&":"7","*":"8","(":"9",")":"0","_":"-","+":"=","{":"[","}":"]","|":"\\",":":";","\"":"'","\u003c":",",">":".","?":"/","~":"`"};
             var LOWER_CODE_TO_KEY = {"comma":",","period":".","slash":"/","semicolon":";","quote":"'","bracketleft":"[","bracketright":"]","backslash":"\\","minus":"-","equal":"=","backquote":"`"};
-            var findTextAnchorOffsets = (function(a,b,c){function d(p){return p===32||p>=9&&p<=13||p===160}function e(p){var q="",r=!1;for(let t=0;t<p.length;t++)d(p.charCodeAt(t))?(r||(q+=" "),r=!0):(q+=p[t],r=!1);return q}function g(p,q,r,t){if(!q)return-1;for(var u=Math.min(r.length,c)+Math.min(t.length,c),v=-1,w=-1,x=0;x<=p.length-q.length;){x=p.indexOf(q,x);if(x===-1)break;let C=0;for(var A=Math.min(r.length,x,c);C<A&&p.charCodeAt(x-1-C)===r.charCodeAt(r.length-1-C);)C++;A=x+q.length;let y=Math.min(t.length,p.length-A,c),z=0;for(;z<
-y&&p.charCodeAt(A+z)===t.charCodeAt(z);)z++;C+=z;if(C>w&&(w=C,v=x,C===u))break;x+=1}return v}function h(){if(k)return k;var p="",q=[],r=[];for(let t=0;t<a.length;t++){if(d(a.charCodeAt(t))){if(p.length>0&&p.charCodeAt(p.length-1)===32){r[r.length-1]=t;continue}p+=" "}else p+=a[t];q.push(t);r.push(t)}return k={text:p,start:q,end:r}}var k=null,l=[];for(let p=0;p<b.length;p++){var m=b[p],n=g(a,m.text,m.beforeText,m.afterText);if(n!==-1){l.push({start:n,end:n+m.text.length});continue}n=h();let q=e(m.text),
+            var findTextAnchorOffsets = (function(a,b,c){function d(p){return p===32||p>=9&&p<=13||p===160}function e(p){var q="",r=!1;for(let t=0;t<p.length;t++)d(p.charCodeAt(t))?(r||(q+=" "),r=!0):(q+=p[t],r=!1);return q}function g(p,q,r,t){if(!q)return-1;for(var u=Math.min(r.length,c)+Math.min(t.length,c),v=-1,w=-1,y=0;y<=p.length-q.length;){y=p.indexOf(q,y);if(y===-1)break;let C=0;for(var z=Math.min(r.length,y,c);C<z&&p.charCodeAt(y-1-C)===r.charCodeAt(r.length-1-C);)C++;z=y+q.length;let x=Math.min(t.length,p.length-z,c),A=0;for(;A<
+x&&p.charCodeAt(z+A)===t.charCodeAt(A);)A++;C+=A;if(C>w&&(w=C,v=y,C===u))break;y+=1}return v}function h(){if(k)return k;var p="",q=[],r=[];for(let t=0;t<a.length;t++){if(d(a.charCodeAt(t))){if(p.length>0&&p.charCodeAt(p.length-1)===32){r[r.length-1]=t;continue}p+=" "}else p+=a[t];q.push(t);r.push(t)}return k={text:p,start:q,end:r}}var k=null,l=[];for(let p=0;p<b.length;p++){var m=b[p],n=g(a,m.text,m.beforeText,m.afterText);if(n!==-1){l.push({start:n,end:n+m.text.length});continue}n=h();let q=e(m.text),
 r=e(m.beforeText);m=e(m.afterText);let t=g(n.text,q,r,m);t===-1&&q.trim()&&q.trim()!==q&&(q=q.trim(),t=g(n.text,q,r,m));l.push(t===-1?null:{start:n.start[t],end:n.end[t+q.length-1]+1})}return l});
             var anchors = [];
             var lastAnchorsJson = '';
